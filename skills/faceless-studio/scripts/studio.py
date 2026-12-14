@@ -1,0 +1,523 @@
+#!/usr/bin/env python3
+"""Local studio ledger for macOS/Linux. Never logs in, uploads or posts."""
+import argparse
+import datetime as dt
+import fcntl
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import sys
+import time
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
+UTC = dt.timezone.utc
+MARK = ".studio-root"
+RIGHTS = ("original", "owned", "licensed", "permitted", "public-domain")
+STAGES = ("brief", "facts", "script", "voice", "storyboard", "assets", "visuals", "edit",
+          "sound", "captions", "thumbnail", "qa", "delivered")
+# A stage may start only after the owner's recorded decisions on these items for this episode.
+GATES = {stage: ("script", "voice") for stage in STAGES[4:]}
+GATES["voice"] = ("script",)
+
+
+def require(ok, explanation):
+    if not ok:
+        raise ValueError(explanation)
+
+
+def slug(s):
+    require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", s), "Use a lowercase slug")
+    return s
+
+
+def read(p):
+    return json.loads(p.read_text(encoding="utf8"))
+
+
+def save(p, value):
+    temp = p.with_suffix(".tmp")
+    with temp.open("x", encoding="utf8") as out:
+        json.dump(value, out, indent=2, ensure_ascii=False)
+        out.write("\n")
+    temp.replace(p)
+
+
+def digest(path):
+    require(path.is_file() and path.resolve() == path and path.stat().st_size, f"Missing or unsafe file {path}")
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def inside(base, name):
+    """Resolve an owner-supplied relative path that must stay inside base."""
+    require(isinstance(name, str) and name.strip() and not Path(name).is_absolute()
+            and ".." not in Path(name).parts, "Use a path relative to the channel or episode")
+    path = base / name
+    require(path.resolve() == path, f"Linked or unsafe path: {name}")
+    return path
+
+
+def ledger(path, default):
+    return read(path) if path.exists() else default
+
+
+def versions(ch, name):
+    found = []
+    for p in (ch / "episodes").glob(f"{name}-v*"):
+        tail = p.name[len(name) + 2:]
+        if p.is_dir() and tail.isdigit():
+            found.append(int(tail))
+    return sorted(found)
+
+
+def decision(ch, kind, episode):
+    """Latest owner decision for this item. An episode falls back to a channel-wide delegation."""
+    entries = ledger(ch / "decisions.json", [])
+    for scope in ((episode, None) if episode else (None,)):
+        for entry in reversed(entries):
+            if entry["kind"] == kind and entry.get("episode") == scope:
+                if scope is None and episode and entry["answer"] not in ("delegate", "revoke"):
+                    continue
+                return entry
+    return None
+
+
+def gate(ch, kind, episode=None):
+    entry = decision(ch, kind, episode)
+    require(entry, f"No recorded owner decision for {kind}. Ask the owner, then record the answer.")
+    if entry["answer"] == "delegate":
+        return dict(kind=kind, passed="delegated", evidence=entry["evidence"])
+    require(entry["answer"] == "approve", f"Latest {kind} decision is {entry['answer']}, not approve")
+    base = ch / "episodes" / entry["episode"] if entry.get("episode") else ch
+    for name, old in entry["files"].items():
+        path = base / name
+        require(path.is_file() and digest(path) == old,
+                f"{name} changed after the {kind} approval. Show the new version and ask again.")
+    return dict(kind=kind, passed="approved", evidence=entry["evidence"], files=sorted(entry["files"]))
+
+
+def rights(job):
+    """Compare every file under the episode's assets directory with its rights record."""
+    records = ledger(job / "assets.json", {})
+    report = dict(recorded=len(records), missing=[], unresolved=[], changed=[])
+    store = job / "assets"
+    seen = set()
+    for path in sorted(store.rglob("*")) if store.is_dir() else []:
+        if path.is_file() and path.name != ".DS_Store":
+            seen.add(path.relative_to(job).as_posix())
+    for name in sorted(seen | set(records)):
+        item = records.get(name)
+        path = job / name
+        if not item:
+            report["missing"].append(name)
+        elif not path.is_file() or path.is_symlink() or digest(path) != item["sha256"]:
+            report["changed"].append(name)
+        elif item["rights"] not in RIGHTS or not item["evidence"].strip():
+            report["unresolved"].append(name)
+    report["ok"] = not (report["missing"] or report["unresolved"] or report["changed"])
+    return report
+
+
+def tree_bytes(path):
+    return sum(p.lstat().st_size for p in path.rglob("*") if p.is_file() and not p.is_symlink()) if path.is_dir() else 0
+
+
+def clock(day, profile):
+    zone = ZoneInfo(profile["timezone"])
+    local = dt.datetime.combine(dt.date.fromisoformat(day), dt.time.fromisoformat(profile["local_time"]))
+    stamp = local.replace(tzinfo=zone)
+    require(stamp.utcoffset() == stamp.replace(fold=1).utcoffset(), "Ambiguous or nonexistent local time")
+    return stamp.isoformat()
+
+
+def package(ch, job, day):
+    """Bind the actual channel, route, style, files, accounts and time into a single approval."""
+    profile = read(ch / "profile.json")
+    require(profile.get("style_version") and digest(ch/"STYLE.md")!=digest(ASSETS/"STYLE.md"),
+            "Save the owner’s chosen style and version before staging")
+    detail = read(job / "release.json")
+    targets = detail["destinations"]
+    require(isinstance(targets, dict) and targets, "Specify at least one destination")
+    for platform, meta in targets.items():
+        slug(platform)
+        require(isinstance(meta, dict) and all(isinstance(meta.get(k),str) and meta[k].strip()
+                for k in ("account_id", "title", "caption", "visibility")), "Incomplete destination metadata")
+        require(meta["account_id"] == profile["platforms"].get(platform), "Wrong account for this profile")
+    files = ["master.mp4", "review.md", "release.json"]
+    if "cover" in detail:
+        require(detail["cover"] in ("cover.png", "cover.jpg"), "Use cover.png or cover.jpg")
+        files.append(detail["cover"])
+    data = dict(channel=ch.name, episode=job.name, day=day, at=clock(day,profile),
+                profile=digest(ch/"profile.json"), style=digest(ch/"STYLE.md"),
+                files={name:digest(job/name) for name in files},
+                accounts={k:v["account_id"] for k,v in targets.items()})
+    data["fingerprint"] = hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
+    return data
+
+
+def checked(ch, job, slot, approved=True):
+    require(slot["state"] == ("approved" if approved else "review"), "Slot has no matching decision")
+    require(package(ch,job,slot["day"]) == slot["package"], "Files, style, account or time changed. Hold and restage.")
+    require(not (job/"BUSY").exists(), "Build active")
+
+
+def clean(ch, job, slot, apply):
+    checked(ch,job,slot)
+    work = job/"scratch"
+    require(not (job/"KEEP_BUILD").exists(), "Build protected")
+    require(work.resolve()==work, "Unsafe scratch directory")
+    cutoff = slot["staged_ns"]
+    targets = []
+    for p in work.rglob("*"):
+        rel = p.relative_to(work).as_posix()
+        if not re.fullmatch(r"(?:frames/(?:[\w-]+/)*f\d+\.png|judge\d+/[\w-]+\.(?:jpg|png)|pre-fix\d+\.mp4)",rel):
+            continue
+        s = p.lstat()
+        require(p.resolve()==p and p.is_file() and s.st_nlink==1, "Linked or invalid scratch file")
+        require(s.st_mtime_ns <= cutoff, "New work detected")
+        targets.append((p,s))
+    free = shutil.disk_usage(ch).free
+    if apply and targets:
+        checked(ch,job,slot)
+        for p,s in targets:
+            require(not any((job/k).exists() for k in ("BUSY","KEEP_BUILD")), "Cleanup paused")
+            t=p.lstat()
+            require(p.resolve()==p and (s.st_ino,s.st_mtime_ns,s.st_size,s.st_nlink)==
+                    (t.st_ino,t.st_mtime_ns,t.st_size,t.st_nlink), "File changed")
+            p.unlink()
+    return dict(applied=apply,files=len(targets),bytes=sum(s.st_size for _,s in targets),
+                free_before=free,free_after=shutil.disk_usage(ch).free)
+
+
+def run(root, a):
+    op=a.command
+    if op=="status":
+        result=[]
+        for cal in sorted(root.glob("*/calendar.json")):
+            require(cal.resolve()==cal, "Unsafe calendar path")
+            for day,slot in sorted(read(cal).items()):
+                result.append(dict(channel=cal.parent.name,day=day,at=slot["at"],episode=slot.get("episode"),
+                                   state=slot["state"],posts={k:v["state"] for k,v in slot.get("posts",{}).items()}))
+        channels=[]
+        for cal in sorted(root.glob("*/calendar.json")):
+            ch=cal.parent
+            jobs=[]
+            for state in sorted(ch.glob("episodes/*/state.json")):
+                data=read(state)
+                jobs.append(dict(episode=state.parent.name,stages=data.get("stages",{}),
+                                 busy=(state.parent/"BUSY").exists()))
+            latest={}
+            for entry in ledger(ch/"decisions.json",[]):
+                latest[(entry["kind"],entry.get("episode"))]=entry["answer"]
+            channels.append(dict(channel=ch.name,configured=bool(read(ch/"profile.json").get("style_version")),
+                                 episodes=jobs,decisions=[dict(kind=k,episode=e,answer=v) for (k,e),v in latest.items()]))
+        return dict(free_bytes=shutil.disk_usage(root).free,channels=channels,
+                    calendar=sorted(result,key=lambda r:dt.datetime.fromisoformat(r["at"])))
+    if op=="storage":
+        rows=[]
+        for cal in sorted(root.glob("*/calendar.json")):
+            ch=cal.parent
+            if a.channel and ch.name!=a.channel:
+                continue
+            rows.append(dict(channel=ch.name,bytes=tree_bytes(ch),episodes=[
+                dict(episode=j.name,bytes=tree_bytes(j),scratch_bytes=tree_bytes(j/"scratch"),
+                     busy=(j/"BUSY").exists(),keep=(j/"KEEP_BUILD").exists())
+                for j in sorted((ch/"episodes").iterdir()) if j.is_dir()]))
+        return dict(free_bytes=shutil.disk_usage(root).free,channels=rows,
+                    note="Read-only. Use cleanup with an approved slot to remove scratch files.")
+    ch = root/slug(a.channel)
+    require(ch.resolve()==ch, "Unsafe channel path")
+    calendar = ch/"calendar.json"
+    if op=="init":
+        ch.mkdir(mode=0o700)
+        for name in ("episodes","research","strategy","design","brand","analytics"):
+            (ch/name).mkdir()
+        save(ch/"profile.json", read(ASSETS/"profile.json"))
+        shutil.copyfile(ASSETS/"STYLE.md",ch/"STYLE.md")
+        save(calendar,{})
+        save(ch/"decisions.json",[])
+        save(ch/"backlog.json",[])
+        return str(ch)
+    require(calendar.resolve()==calendar,"Unsafe calendar path")
+    slots=read(calendar)
+    profile=read(ch/"profile.json")
+    if op=="plan":
+        require(profile.get("timezone") and profile.get("local_time") and profile.get("weekdays"),
+                "Choose timezone, local_time and weekdays in profile.json before planning")
+        require(all(type(n) is int and 1<=n<=7 for n in profile["weekdays"]), "Use ISO weekdays 1–7")
+        start=dt.date.fromisoformat(a.start)
+        require(1<=a.days<=366, "Choose 1 to 366 days")
+        added=[]
+        for i in range(a.days):
+            d=start+dt.timedelta(days=i)
+            if d.isoweekday() in profile["weekdays"] and str(d) not in slots:
+                slots[str(d)]=dict(at=clock(str(d),profile),day=str(d),state="open")
+                added.append(str(d))
+        save(calendar,slots)
+        return dict(added=added)
+    now=dt.datetime.now(UTC)
+    stamp=now.isoformat()
+    if op=="episode":
+        name=slug(a.name)
+        require(len(name)<=56,"Use a shorter episode name")
+        job=ch/"episodes"/f"{name}-v{(versions(ch,name) or [0])[-1]+1}"
+        job.mkdir()
+        for part in ("scratch","assets"):
+            (job/part).mkdir()
+        save(job/"state.json",dict(channel=ch.name,episode=job.name,name=name,created=stamp,
+                                   format=a.format,stages={},history=[]))
+        save(job/"assets.json",{})
+        return dict(episode=job.name,path=str(job),previous=[f"{name}-v{n}" for n in versions(ch,name)[:-1]])
+    if op in ("decide","gate","progress","asset","assets","cost"):
+        episode=getattr(a,"episode",None)
+        job=None
+        if episode:
+            job=ch/"episodes"/slug(episode)
+            require(job.resolve()==job and (job/"state.json").is_file(),"Create the episode first")
+        if op=="gate":
+            return gate(ch,slug(a.kind),episode)
+        if op=="assets":
+            return rights(job)
+        if op=="decide":
+            require(a.evidence.strip() and a.question.strip(),"Record the question asked and where the owner answered")
+            base=job or ch
+            entry=dict(kind=slug(a.kind),episode=episode,answer=a.answer,question=a.question,option=a.option,
+                       evidence=a.evidence,limit=a.limit,time=stamp,
+                       files={name:digest(inside(base,name)) for name in a.file})
+            require(a.answer in ("delegate","revoke") or a.limit is not None or entry["files"] or a.option,
+                    "Bind the decision to the exact files shown, or record the option text chosen")
+            require(a.answer not in ("delegate","revoke") or not episode,"Delegation is recorded per channel")
+            require(a.limit is None or (math.isfinite(a.limit) and a.limit>=0),"Invalid spending limit")
+            entries=ledger(ch/"decisions.json",[])
+            entries.append(entry)
+            save(ch/"decisions.json",entries)
+            return entry
+        if op=="cost":
+            require(math.isfinite(a.amount) and a.amount>=0 and a.item.strip() and a.evidence.strip(),"Invalid cost record")
+            costs=ledger(ch/"costs.json",[])
+            if a.amount>0:
+                entry=decision(ch,"spend",episode) or decision(ch,"spend",None)
+                require(entry and entry["answer"]=="approve" and entry.get("limit") is not None,
+                        "No approved spending limit. Ask the owner before any paid step.")
+                used=sum(c["amount"] for c in costs if c["time"]>=entry["time"] and c["currency"]==a.currency)
+                require(used+a.amount<=entry["limit"]+1e-9,
+                        f"Over the approved limit of {entry['limit']} {a.currency}. Ask again.")
+            costs.append(dict(amount=a.amount,currency=a.currency,item=a.item,evidence=a.evidence,
+                              episode=episode,time=stamp))
+            save(ch/"costs.json",costs)
+            return dict(recorded=costs[-1],total={cur:round(sum(c["amount"] for c in costs if c["currency"]==cur),4)
+                                                   for cur in sorted({c["currency"] for c in costs})})
+        if op=="asset":
+            path=inside(job,a.file)
+            require(path.is_file() and path.stat().st_size,"Missing or empty asset file")
+            require(a.rights in RIGHTS+("unresolved",),"Unknown rights value")
+            require(a.rights=="unresolved" or (a.evidence.strip() and a.source.strip()),
+                    "A cleared asset needs its source and rights evidence")
+            records=ledger(job/"assets.json",{})
+            records[a.file]=dict(sha256=digest(path),rights=a.rights,source=a.source,creator=a.creator,
+                                 license=a.license,evidence=a.evidence,attribution=a.attribution,recorded=stamp)
+            save(job/"assets.json",records)
+            return records[a.file]
+        require(a.stage in STAGES,"Unknown stage. Use one of "+", ".join(STAGES))
+        require(a.state in ("todo","active","done","blocked"),"Use todo, active, done or blocked")
+        state=read(job/"state.json")
+        passed=[]
+        if a.state in ("active","done"):
+            passed=[gate(ch,kind,episode) for kind in GATES.get(a.stage,())]
+            if a.stage=="delivered":
+                require(state["stages"].get("qa")=="done","Finish the quality review first")
+                require(rights(job)["ok"],"Resolve the asset rights ledger first")
+                digest(job/"master.mp4")
+                require((job/"quality-report.md").is_file(),"Write the quality report first")
+        state["stages"][a.stage]=a.state
+        state["history"].append(dict(time=stamp,stage=a.stage,state=a.state,note=a.note))
+        save(job/"state.json",state)
+        return dict(episode=episode,stages=state["stages"],gates=passed)
+    if op in ("idea","backlog"):
+        ideas=ledger(ch/"backlog.json",[])
+        if op=="idea":
+            require(a.title.strip(),"Give the idea a title")
+            ideas.append(dict(id=len(ideas)+1,title=a.title.strip(),pillar=a.pillar,note=a.note,
+                              source=a.source,added=stamp,state="open"))
+            save(ch/"backlog.json",ideas)
+            return ideas[-1]
+        return ideas
+    if op=="calendar":
+        return [dict(day=day,at=slot["at"],state=slot["state"],idea=slot.get("idea"),episode=slot.get("episode"),
+                     posts={k:v["state"] for k,v in slot.get("posts",{}).items()}) for day,slot in sorted(slots.items())]
+    if op=="report":
+        groups={}
+        for day,slot in sorted(slots.items()):
+            for m in slot.get("metrics",[]):
+                groups.setdefault((m["platform"],m["age_hours"]),[]).append(dict(m,day=day))
+        rows=[]
+        for (platform,age),items in sorted(groups.items()):
+            views=sorted(m["views"] for m in items)
+            mid=(views[(len(views)-1)//2]+views[len(views)//2])/2
+            rows.append(dict(platform=platform,age_hours=age,sample=len(items),median_views=mid,episodes=[
+                dict(day=m["day"],episode=m["episode"],views=m["views"],vs_median=round(m["views"]/mid,3) if mid else None,
+                     average_viewed_pct=m["average_viewed_pct"],subs_per_1000=m["subs_per_1000"]) for m in items]))
+        return dict(channel=ch.name,groups=rows,
+                    note="Matched ages only. Small samples show direction, not proof. Views do not explain cause.")
+    require(a.day in slots, "Plan the day first")
+    slot=slots[a.day]
+    if op=="assign":
+        ideas=ledger(ch/"backlog.json",[])
+        require(slot["state"]=="open" and 1<=a.idea<=len(ideas),"Choose an open slot and a backlog idea")
+        slot["idea"]=ideas[a.idea-1]["title"]
+        ideas[a.idea-1]["state"]="planned"
+        save(ch/"backlog.json",ideas)
+        save(calendar,slots)
+        return dict(day=a.day,idea=slot["idea"])
+    name=slug(a.episode if op=="stage" else slot.get("episode",""))
+    job=ch/"episodes"/name
+    require(job.resolve()==job,"Unsafe episode path")
+    if op=="stage":
+        require(slot["state"] in {"open","review","withdrawn"},"Withdraw current approval before replacing a cut")
+        require(all(x["state"]=="removed" for x in slot.get("posts",{}).values()),"Reconcile existing posts first")
+        require(not (job/"BUSY").exists(), "Build active")
+        pack=package(ch,job,a.day)
+        require(dt.datetime.fromisoformat(pack["at"])>now, "Choose a future date")
+        for s in slots.values():
+            old=s.get("package",{})
+            if old.get("files",{}).get("master.mp4")==pack["files"]["master.mp4"]:
+                require(s is slot and s["state"]=="review","Duplicate or withdrawn cut")
+            require(pack["files"]["master.mp4"] not in s.get("retired",[]),"Withdrawn cut")
+        slot.update(episode=name,state="review",package=pack,at=pack["at"],posts={},staged_ns=time.time_ns())
+        slot.pop("approval",None)
+        result=pack
+    elif op=="approve":
+        checked(ch,job,slot,False)
+        require(a.fingerprint==slot["package"]["fingerprint"] and a.evidence.strip(),"Approval mismatch")
+        require(dt.datetime.fromisoformat(slot["at"])>now, "Slot expired")
+        slot.update(state="approved",approval=dict(when=stamp,evidence=a.evidence))
+        result="Approval recorded locally"
+    elif op=="withdraw":
+        require(slot["state"] in ("approved","review"),"Nothing to withdraw")
+        slot["state"]="withdrawn"
+        slot.setdefault("retired",[]).append(slot["package"]["files"]["master.mp4"])
+        result={"blocked":True,"reconcile_externally":[k for k,v in slot["posts"].items() if v["state"]!="removed"]}
+    elif op=="cleanup":
+        result=clean(ch,job,slot,a.apply)
+        if not a.apply or not result["files"]:
+            return result
+    else:
+        platform=slug(a.platform)
+        require(platform in slot["package"]["accounts"], "Destination outside approved package")
+        previous=slot["posts"].get(platform,{}).get("state")
+        if op=="preflight":
+            checked(ch,job,slot)
+            require(dt.datetime.fromisoformat(slot["at"])>now, "No automatic backfill")
+            require(not previous, "Receipt already exists. Reconcile manually.")
+            require(a.account_id==slot["package"]["accounts"][platform],"Active account mismatch")
+            return dict(state="local checks passed",at=slot["at"],account=a.account_id,
+                        master=str(job/"master.mp4"),next="Check native drafts, schedules and posts before uploading")
+        if op=="record":
+            require(a.evidence.strip(),"Provide receipt or removal evidence")
+            if a.state=="removed":
+                require(slot["state"]=="withdrawn" and previous in ("scheduled","live"),"Withdraw before recording removal")
+            else:
+                checked(ch,job,slot)
+                require(previous is None or (previous=="scheduled" and a.state=="live"),"Duplicate or invalid transition")
+                if a.state=="live":
+                    require(a.evidence.startswith("https://"),"Provide the verified public URL")
+            slot["posts"][platform]=dict(state=a.state,evidence=a.evidence,checked=stamp)
+            result=slot["posts"][platform]
+        elif op=="metric":
+            require(previous=="live","Only measure a confirmed live post")
+            require(a.views>=0 and a.hours>0 and math.isfinite(a.hours),"Invalid age or views")
+            require(a.viewed is None or (math.isfinite(a.viewed) and a.viewed>=0),"Invalid percentage")
+            result=dict(platform=platform,age_hours=a.hours,views=a.views,average_viewed_pct=a.viewed,
+                        net_subscribers=a.subs,subs_per_1000=round(1000*a.subs/a.views,3)
+                        if a.views and a.subs is not None else None,recorded=stamp,episode=name)
+            slot.setdefault("metrics",[]).append(result)
+    slot.setdefault("history",[]).append(dict(time=stamp,operation=op,episode=name,detail=result))
+    save(calendar,slots)
+    return result
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--root",type=Path,required=True,help="Private workspace directory")
+    commands=p.add_subparsers(dest="command",required=True)
+    def sub(name,*keys):
+        command=commands.add_parser(name)
+        for key in keys:
+            command.add_argument(key)
+        return command
+    sub("status")
+    commands.add_parser("storage").add_argument("channel",nargs="?")
+    sub("episode","channel","name").add_argument("--format")
+    d=sub("decide","channel","kind")
+    d.add_argument("answer",choices=["approve","revise","reject","delegate","revoke"])
+    d.add_argument("--question",required=True,help="What the owner was asked")
+    d.add_argument("--evidence",required=True,help="Where the owner answered, never a secret")
+    d.add_argument("--option",help="Exact option text chosen")
+    d.add_argument("--episode")
+    d.add_argument("--file",action="append",default=[],help="Shown file, relative to the episode or channel")
+    d.add_argument("--limit",type=float,help="Spending limit for a spend decision")
+    sub("gate","channel","kind").add_argument("--episode")
+    pr=sub("progress","channel","episode","stage","state")
+    pr.add_argument("--note")
+    asset=sub("asset","channel","episode","file")
+    asset.add_argument("--rights",required=True)
+    for key in ("source","creator","license","evidence","attribution"):
+        asset.add_argument("--"+key,default="")
+    sub("assets","channel","episode")
+    cost=sub("cost","channel")
+    cost.add_argument("amount",type=float)
+    for key in ("currency","item","evidence"):
+        cost.add_argument(key)
+    cost.add_argument("--episode")
+    idea=sub("idea","channel","title")
+    for key in ("pillar","note","source"):
+        idea.add_argument("--"+key)
+    sub("backlog","channel")
+    sub("calendar","channel")
+    sub("report","channel")
+    sub("assign","channel","day").add_argument("idea",type=int)
+    sub("init","channel")
+    sub("plan","channel","start").add_argument("--days",type=int,default=30)
+    sub("stage","channel","day","episode")
+    sub("approve","channel","day","fingerprint","evidence")
+    sub("withdraw","channel","day")
+    sub("preflight","channel","day","platform","account_id")
+    rec=sub("record","channel","day","platform")
+    rec.add_argument("state",choices=["scheduled","live","removed"])
+    rec.add_argument("evidence")
+    metric=sub("metric","channel","day","platform")
+    metric.add_argument("hours",type=float)
+    metric.add_argument("views",type=int)
+    metric.add_argument("--viewed",type=float)
+    metric.add_argument("--subs",type=int)
+    sub("cleanup","channel","day").add_argument("--apply",action="store_true")
+    a=p.parse_args()
+    workspace = a.root.expanduser()
+    if not workspace.is_absolute():
+        p.error("Choose an absolute private workspace path")
+    root=workspace.resolve()
+    os.umask(0o077)
+    root.mkdir(mode=0o700,parents=True,exist_ok=True)
+    if not (root/MARK).exists():
+        # Only a new, empty folder becomes a workspace. Existing work is never adopted.
+        if a.command!="init" or any(x.name not in (".studio.lock",".DS_Store") for x in root.iterdir()):
+            p.error("Not a Faceless Studio workspace. Choose a new, empty private folder and run init.")
+        (root/MARK).write_text("faceless-studio-claude workspace\n")
+    with (root/".studio.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        print(json.dumps(run(root,a),indent=2,ensure_ascii=False))
+
+
+if __name__=="__main__":
+    try:
+        main()
+    except (ValueError, KeyError, TypeError, OSError, ZoneInfoNotFoundError) as exc:
+        sys.exit(f"Stopped • {exc}")

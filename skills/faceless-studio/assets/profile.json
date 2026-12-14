@@ -1,0 +1,20 @@
+{
+  "niche": null,
+  "audience": null,
+  "promise": null,
+  "geography": null,
+  "language": null,
+  "format": null,
+  "route": null,
+  "voice": null,
+  "look": null,
+  "pacing": null,
+  "style_version": null,
+  "timezone": null,
+  "local_time": null,
+  "monetization": null,
+  "series": [],
+  "avoid": [],
+  "weekdays": [],
+  "platforms": {}
+}
