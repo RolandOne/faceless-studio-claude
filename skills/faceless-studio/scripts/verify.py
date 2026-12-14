@@ -122,11 +122,13 @@ def check(path, spec):
         row("audio-channels", None if "channels" not in spec else a["channels"] == spec["channels"],
             a["channels"], spec.get("channels"))
         loud = measure(path)
+        level = loud["integrated_lufs"]
+        row("audio-audible", level is not None and level > -50, level, "above -50 LUFS")
         if "lufs" in spec and loud["integrated_lufs"] is not None:
             row("loudness", abs(loud["integrated_lufs"] - spec["lufs"]) <= spec.get("lufs_tolerance", 1.0),
                 loud["integrated_lufs"], f'{spec["lufs"]} ±{spec.get("lufs_tolerance", 1.0)} LUFS')
         else:
-            row("loudness", None if loud["integrated_lufs"] is not None else False, loud["integrated_lufs"])
+            row("loudness", None, loud["integrated_lufs"])
         peak = loud["true_peak_dbtp"]
         row("true-peak", peak is not None and peak <= spec.get("peak", -1.0) + 0.05, peak, f'≤ {spec.get("peak", -1.0)} dBTP')
         gaps = detect(path, "0:a:0", "silencedetect=noise=-50dB:d=%s" % spec.get("silence_seconds", 2),
@@ -179,7 +181,7 @@ def sheet(path, out, count=12, cuts=(), safe=None, width=360):
     v = next(s for s in data["streams"] if s["codec_type"] == "video")
     fps = float(Fraction(v["avg_frame_rate"]))
     total = int(v["nb_read_frames"])
-    last = (total - 1) / fps
+    last = max(total - 2, 0) / fps  # seeking to the very last frame is unreliable; stop one frame short
     times = {round(last * i / (count - 1), 3) for i in range(count)} if count > 1 else {0.0}
     for cut in cuts:
         times |= {round(max(cut - 1 / fps, 0), 3), round(min(cut + 1 / fps, last), 3)}
@@ -192,7 +194,7 @@ def sheet(path, out, count=12, cuts=(), safe=None, width=360):
     index = []
     for n, at in enumerate(sorted(times), 1):
         name = f"frame-{n:02}.jpg"
-        subprocess.run(FF + ["-v", "error", "-ss", f"{at:.3f}", "-i", str(path), "-frames:v", "1", "-vf", scale,
+        subprocess.run(FF + ["-v", "error", "-ss", f"{at:.3f}", "-i", str(path), "-frames:v", "1", "-vf", scale + ",format=yuvj420p",
                              "-q:v", "3", str(out / name)], check=True)
         require((out / name).is_file(), f"No frame at {at} s")
         index.append(dict(frame=name, seconds=at, near_cut=any(abs(at - c) <= 2 / fps for c in cuts)))

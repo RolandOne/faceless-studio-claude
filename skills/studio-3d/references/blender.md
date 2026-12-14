@@ -1,6 +1,6 @@
 # Blender recipe
 
-Tested shape for Blender 4.x in background mode. Versions differ: read enum values from the running Blender rather than trusting names from memory, and check `blender --version` first.
+Checked with Blender 4.4 in background mode on Apple Silicon. Versions differ: read enum values from the running Blender rather than trusting names from memory, and check `blender --version` first.
 
 ## Run headless
 

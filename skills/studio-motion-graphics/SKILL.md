@@ -39,7 +39,7 @@ rm BUSY
 python3 "$T/edit.py" edit.json --check picture.mp4
 ```
 
-Frames go straight into the encoder; nothing is written to disk per frame. Expect roughly 10–25 frames a second at 1080×1920 for 2D pages on Apple Silicon. Render captions as a later pass with `studio-captions` unless the style needs captions animated inside the scene.
+Frames go straight into the encoder; nothing is written to disk per frame. A simple 1080×1920 page renders at about 10 frames a second on an M3 Pro; heavy pages are slower, so time a short range first. Render captions as a later pass with `studio-captions` unless the style needs captions animated inside the scene.
 
 ## Remotion
 
