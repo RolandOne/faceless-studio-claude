@@ -446,7 +446,8 @@ def run(root, a):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--root",type=Path,required=True,help="Private workspace directory")
+    p.add_argument("--root",type=Path,default=os.environ.get("FACELESS_STUDIO_HOME"),
+                   help="Private workspace directory outside any repository. Defaults to $FACELESS_STUDIO_HOME")
     commands=p.add_subparsers(dest="command",required=True)
     def sub(name,*keys):
         command=commands.add_parser(name)
@@ -500,7 +501,9 @@ def main():
     metric.add_argument("--subs",type=int)
     sub("cleanup","channel","day").add_argument("--apply",action="store_true")
     a=p.parse_args()
-    workspace = a.root.expanduser()
+    if not a.root:
+        p.error("Give --root or set FACELESS_STUDIO_HOME to the owner's private workspace")
+    workspace = Path(a.root).expanduser()
     if not workspace.is_absolute():
         p.error("Choose an absolute private workspace path")
     root=workspace.resolve()

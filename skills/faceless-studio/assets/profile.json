@@ -2,6 +2,11 @@
   "niche": null,
   "audience": null,
   "promise": null,
+  "goals": null,
+  "positioning": null,
+  "budget": null,
+  "capacity": null,
+  "resources": null,
   "geography": null,
   "language": null,
   "format": null,
@@ -16,5 +21,8 @@
   "series": [],
   "avoid": [],
   "weekdays": [],
-  "platforms": {}
+  "platforms": {},
+  "pillars": [],
+  "brand": {},
+  "targets": {}
 }
