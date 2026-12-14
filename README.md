@@ -1,0 +1,138 @@
+# Faceless Studio for Claude Code
+
+A Claude Code skill suite for starting and running faceless video channels. It takes an owner from a blank profile through niche research, strategy, creative direction, branding and a reviewed pilot MP4, then plans the launch and manages the channel. It handles many channels and keeps each one separate.
+
+The owner decides the niche, look, voice, method, every cost and every release. The studio researches, builds, verifies and stops at each milestone for an answer. It never publishes, uploads or creates accounts.
+
+## What is inside
+
+| Part | Count | Where |
+| --- | --- | --- |
+| Skills | 19 (6 core, 13 specialist) | `skills/` |
+| Subagents | 4 | `agents/` |
+| Guard hook | 1 | `hooks/` |
+| Python tools | 12, standard library plus ffmpeg | `skills/faceless-studio/scripts/` |
+| Production method cards | 13 | `skills/studio-produce/references/methods/` |
+| Tests | 54 | `tests/` |
+
+## Requirements
+
+- macOS or Linux, Python 3.10 or newer, `ffmpeg` and `ffprobe` on the PATH.
+- Optional, detected at run time: Google Chrome or Chromium (HTML rendering, caption burn-in, mockups), Blender 4.x (3D), a speech recogniser, a voice engine.
+- Nothing is installed for you. `doctor.py` reports what the machine has and the fallback for each gap.
+
+## Install
+
+### Option A: one project, bare `/faceless-studio`
+
+```sh
+python3 install.py /path/to/your/project
+```
+
+This links the skills and subagents into that project's `.claude/` folder. It overwrites nothing and stops if a name is taken. Start a new Claude Code session there and type `/faceless-studio`. Keep this checkout in place, or use `--copy` for an independent copy. Remove with `--uninstall`.
+
+### Option B: plugin, for any project
+
+```sh
+claude plugin marketplace add RolandOne/faceless-studio-claude
+```
+
+```sh
+claude plugin install faceless-studio@faceless-studio-claude --scope project
+```
+
+Use `--scope user` to enable it everywhere. The repository is private, so the machine needs git access to it. Plugin skills are namespaced: the command is `/faceless-studio:faceless-studio` and specialists are `/faceless-studio:studio-script` and so on. The plugin also loads the guard hook.
+
+### Option C: try it without installing
+
+```sh
+claude --plugin-dir /path/to/faceless-studio-claude
+```
+
+## First run
+
+Choose a private workspace folder outside any repository. Channel data lives there, never in this checkout.
+
+```sh
+export FACELESS_STUDIO_HOME="$HOME/FacelessStudio"
+```
+
+Then in Claude Code:
+
+> /faceless-studio I want to start a faceless channel but I have no niche yet. Interview me one question at a time.
+
+More prompts for every stage: [docs/EXAMPLES.md](docs/EXAMPLES.md).
+
+## The workflow
+
+| Stage | What you get | You decide |
+| --- | --- | --- |
+| 1 Discovery | Your goals, time, budget and limits written down | Is the summary right |
+| 2 Niche research | 5–10 niches compared, with links to real channels | Which niche |
+| 3 Strategy | Audience, gap, positioning, pillars, backlog | Approve the strategy |
+| 4 Creative direction | Real mockups of several methods with cost and effort | Which direction |
+| 5 Brand | Names, logo, banner, type, palette, guidelines, device checks | Approve the kit |
+| 6 Pilot | A playable MP4 with a quality report | Script, voice, final cut |
+| 7 Launch plan | 30-day calendar, workflow, backlog, measures | Approve the plan |
+| 8 Channel setup | A step-by-step guide you follow yourself | Confirm when done |
+| 9 Ongoing | Trends, analysis, experiments, storage | Each change |
+
+## Skills
+
+**Core:** `faceless-studio` (orchestrator), `studio-research`, `studio-design`, `studio-produce`, `studio-release`, `studio-review`.
+
+**Specialists:** `studio-trends`, `studio-strategy`, `studio-branding`, `studio-script`, `studio-voice`, `studio-asset-sourcing`, `studio-motion-graphics` (also 2D animation and data visualisation), `studio-3d`, `studio-documentary`, `studio-clipping`, `studio-sound-design`, `studio-captions`, `studio-quality`.
+
+**Subagents:** `studio-researcher`, `studio-fact-checker`, `studio-reviewer`, `studio-blind-viewer`.
+
+How they fit together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Tools
+
+All tools print JSON, run offline and refuse to overwrite a file. Full command list: [operations guide](skills/faceless-studio/references/operations.md).
+
+| Tool | Does |
+| --- | --- |
+| `studio.py` | Channels, episodes and versions, decisions and gates, rights, costs, backlog, calendar, release ledger, analytics, cleanup |
+| `words.py` | Word-level timing from recognisers, voice engines or an estimate; phrase grouping; script pace |
+| `edit.py` | Frame-accurate scene plan, SRT, render-versus-plan check |
+| `compose.py` | Assembles stills, clips and slow moves with a mixed track |
+| `render_html.py` | Renders HTML, SVG, Canvas or Three.js pages frame by frame with a local Chrome |
+| `captions.py` | SRT, VTT, ASS and burned-in captions with fallbacks |
+| `audio.py` | Loudness measurement, two-pass normalisation, ducked mix, synthesised bed |
+| `clip.py` | Cuts and reframes authorised local recordings, with provenance |
+| `verify.py` | Export checks, seam scan, contact sheets, quality ledger |
+| `brand.py` | Banner, avatar and thumbnail previews at device sizes |
+| `doctor.py` | Reports available tools and fallbacks |
+
+## Safety
+
+- No publishing, uploading, scheduling or account creation. The owner does those by hand.
+- No paid step without a recorded spending limit.
+- Approvals are bound to the exact files shown. A changed file voids the approval.
+- Channels never share creative choices.
+- A workspace cannot be an existing folder with other work in it.
+- A visual or listening check is never marked passed from file measurements.
+
+Full rules: [skills/faceless-studio/references/rules.md](skills/faceless-studio/references/rules.md).
+
+## Verify the package
+
+```sh
+python3 -B -m unittest discover -s tests
+```
+
+```sh
+claude plugin validate . --strict
+```
+
+Tests use synthetic media in temporary folders. Media tests need ffmpeg; render tests need a local Chrome and are skipped without one.
+
+## More
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Example prompts](docs/EXAMPLES.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Comparison with the Codex version](docs/COMPARISON.md)
+- [Third-party notices](THIRD_PARTY.md)
+- [Changelog](CHANGELOG.md)
