@@ -17,9 +17,12 @@ The owner decides the niche, look, voice, method, every cost and every release. 
 
 ## Requirements
 
-- macOS or Linux, Python 3.10 or newer, `ffmpeg` and `ffprobe` on the PATH.
-- Optional, detected at run time: Google Chrome or Chromium (HTML rendering, caption burn-in, mockups), Blender 4.x (3D), a speech recogniser, a voice engine.
-- Nothing is installed for you. `doctor.py` reports what the machine has and the fallback for each gap.
+Claude Code, and nothing else to set up for planning. The suite is Claude Code native: skills, subagents and one hook, with tools written in standard-library Python. There is no `pip`, `npm` or `brew` step, no API key and no account.
+
+- Stages 1 to 3 (discovery, niche research, strategy) need only Claude Code and the `python3` that ships with macOS developer tools or any Linux.
+- Making video needs `ffmpeg` and `ffprobe` on the PATH. This is the one outside program the studio cannot work around. If it is missing, the studio says so and asks before anything is installed.
+- Google Chrome or Chromium, if present, is used for mockups, HTML animation and burned-in captions. Without it the studio falls back to stills and a switchable subtitle track.
+- Everything else is optional and never required: Blender, a speech recogniser, other voice engines, Node. The studio detects what the machine has and only offers methods that work on it.
 
 ## Install
 
@@ -51,15 +54,11 @@ claude --plugin-dir /path/to/faceless-studio-claude
 
 ## First run
 
-Choose a private workspace folder outside any repository. Channel data lives there, never in this checkout.
-
-```sh
-export FACELESS_STUDIO_HOME="$HOME/FacelessStudio"
-```
-
-Then in Claude Code:
+In Claude Code, type:
 
 > /faceless-studio I want to start a faceless channel but I have no niche yet. Interview me one question at a time.
+
+The studio checks the machine, asks where to keep your channel data (it suggests a new folder such as `~/FacelessStudio`, outside any repository) and starts the interview. To skip that question in later sessions, set `FACELESS_STUDIO_HOME` to the folder you chose. This is optional.
 
 More prompts for every stage: [docs/EXAMPLES.md](docs/EXAMPLES.md).
 

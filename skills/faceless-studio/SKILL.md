@@ -29,6 +29,7 @@ Full text and reasons: [rules](references/rules.md). Read it once at the start o
 - Tools live in `${CLAUDE_SKILL_DIR}/scripts`. In the examples `S` is `python3 "${CLAUDE_SKILL_DIR}/scripts/studio.py"`.
 - The workspace is the owner's private folder outside every repository. Use `$FACELESS_STUDIO_HOME` if set. Otherwise ask where to keep it and suggest a new folder such as `~/FacelessStudio`. The tools refuse any folder that already contains other work.
 - First run in a session: `python3 "${CLAUDE_SKILL_DIR}/scripts/doctor.py"` to learn which renderers, voices and caption methods this machine has. Offer only methods that are available, or name the missing tool and its fallback.
+- Never ask the owner to install anything as a condition of starting. Stages 1 to 3 need no outside program. Only if `ffmpeg` is missing when a stage needs video, say so, give the one install command for their system and wait for their answer. Chrome, Blender, recognisers and other engines are optional: use the fallback and say which one you used.
 - `S --root "$DATA" status` shows every channel, its open decisions, episode stages, calendar and free disk space.
 
 ## Where to resume
