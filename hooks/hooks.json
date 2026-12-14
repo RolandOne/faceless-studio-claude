@@ -1,0 +1,17 @@
+{
+  "description": "Keeps Faceless Studio ledgers honest: approvals, receipts and rights records are written by the studio tools, not edited by hand.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

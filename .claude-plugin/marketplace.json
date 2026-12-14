@@ -1,0 +1,14 @@
+{
+  "name": "faceless-studio-claude",
+  "description": "Private marketplace for the Faceless Studio plugin.",
+  "owner": {
+    "name": "RolandOne"
+  },
+  "plugins": [
+    {
+      "name": "faceless-studio",
+      "source": "./",
+      "description": "Faceless video channel studio: research, strategy, design, branding, production, quality review, launch planning and channel management."
+    }
+  ]
+}

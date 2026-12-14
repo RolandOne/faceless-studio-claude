@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optional timed stills edit. Takes owner-selected size, pace and optional audio."""
+"""Timed edit of stills and local clips, with optional slow moves and a mixed audio track."""
 import argparse
 import json
 from pathlib import Path
@@ -29,19 +29,42 @@ def compose(spec, output):
     cmd=["ffmpeg","-v","error","-nostdin","-n"]
     filters=[]
     frames=0
+    moves={"zoom-in":("1+0.12*on/{n}",None,None),"zoom-out":("1.12-0.12*on/{n}",None,None),
+           "pan-right":("1.12","(iw-iw/zoom)*on/{n}",None),"pan-left":("1.12","(iw-iw/zoom)*(1-on/{n})",None),
+           "pan-down":("1.12",None,"(ih-ih/zoom)*on/{n}"),"pan-up":("1.12",None,"(ih-ih/zoom)*(1-on/{n})")}
     for i,shot in enumerate(data["shots"]):
-        check("image" in shot and not shot.get("uses"),
-              "Stills only. Use a full editor for motion or additional shot assets.")
+        check(("image" in shot) != ("clip" in shot) and not shot.get("uses"),
+              "Stills only. Each shot is one image or one clip. Use a renderer for layered shots.")
         check(("frames" in shot) != ("seconds" in shot), "Choose either frames or seconds per shot")
         length=Decimal(str(shot["frames"])) if "frames" in shot else Decimal(str(shot["seconds"]))*fps
         check(length.is_finite() and length>=1 and length==int(length),"Use whole frames for each duration")
-        frames+=int(length)
+        count=int(length)
+        frames+=count
+        fit=(f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
+             f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p")
+        if "clip" in shot:
+            clip=media(shot["clip"])
+            check(Path(clip).suffix.lower() in (".mp4",".mov",".m4v",".mkv",".webm"),"Unsupported clip")
+            start=float(shot.get("start",0))
+            check(start>=0,"Clip start must not be negative")
+            cmd+=["-ss",f"{start:.3f}","-i",clip]
+            filters.append(f"[{i}:v:0]fps={fps},{fit},tpad=stop_mode=clone:stop=-1,"
+                           f"trim=end_frame={count},setpts=PTS-STARTPTS[v{i}]")
+            continue
         image=media(shot["image"])
         check(Path(image).suffix.lower() in (".png",".jpg",".jpeg",".webp"),"Unsupported still image")
+        move=shot.get("motion")
+        if move:
+            check(move in moves,"Unknown motion. Use "+", ".join(sorted(moves)))
+            z,x,y=(part.format(n=count) if part else None for part in moves[move])
+            cmd+=["-i",image]
+            filters.append(f"[{i}:v]scale={width*2}:{height*2}:force_original_aspect_ratio=increase,"
+                           f"crop={width*2}:{height*2},zoompan=z='{z}':x='{x or 'iw/2-(iw/zoom/2)'}':"
+                           f"y='{y or 'ih/2-(ih/zoom/2)'}':d={count}:s={width}x{height}:fps={fps},"
+                           f"setsar=1,format=yuv420p,trim=end_frame={count},setpts=PTS-STARTPTS[v{i}]")
+            continue
         cmd+=["-loop","1","-framerate",str(fps),"-i",image]
-        filters.append(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,"
-                       f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p,"
-                       f"trim=end_frame={int(length)},setpts=PTS-STARTPTS[v{i}]")
+        filters.append(f"[{i}:v]{fit},trim=end_frame={count},setpts=PTS-STARTPTS[v{i}]")
     n=len(data["shots"])
     filters.append("".join(f"[v{i}]" for i in range(n))+f"concat=n={n}:v=1:a=0[v]")
     duration=frames/fps

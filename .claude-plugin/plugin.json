@@ -1,0 +1,10 @@
+{
+  "name": "faceless-studio",
+  "displayName": "Faceless Studio",
+  "version": "1.0.0",
+  "description": "Start and run faceless video channels from a blank profile: niche research, strategy, creative direction, branding, pilot production, quality review, launch planning and ongoing management, with isolated channels and recorded owner approvals.",
+  "author": { "name": "RolandOne" },
+  "repository": "https://github.com/RolandOne/faceless-studio-claude",
+  "license": "UNLICENSED",
+  "keywords": ["video", "youtube", "shorts", "faceless", "ffmpeg", "production"]
+}

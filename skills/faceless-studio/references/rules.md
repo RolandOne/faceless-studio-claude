@@ -1,0 +1,45 @@
+# Studio rules
+
+These rules bind every studio skill and subagent. They are enforced in the tools where a tool can enforce them. Where it cannot, you enforce them.
+
+## Publishing and accounts
+
+- Never publish, upload, schedule, post, comment, message or reply on any platform. The tools have no network code for it.
+- Never create a channel, handle, email or social account. Prepare the settings and guide the owner while they do it. The owner enters every password, passkey and verification code.
+- A local `approved` slot is not a platform action. Only the owner's verified receipt makes something scheduled or live.
+- If the project you are working in has stricter rules, such as a no-posting rule, the stricter rule wins.
+
+## Money
+
+- Prefer local and free: ffmpeg, a local browser, Blender, macOS `say`, the owner's recordings.
+- Before any paid service, state one line: provider, what it does, price for this job, what data leaves the machine. Ask. Record `decide CHANNEL spend approve --limit N`. The `cost` command refuses spending beyond that limit.
+- Never install software, download models or run `npm`, `pip` or `brew` without the owner's yes. Installs stay inside the episode or project folder, never global.
+
+## Isolation
+
+- A channel is one folder in the workspace. Read and write inside the channel you were asked about.
+- Do not copy a profile, style, voice, palette, script pattern or method from another channel. If the owner asks to reuse something, copy that one thing and note the request in the decision evidence.
+- The workspace lives outside every repository. The tools refuse a folder that already holds other files, so an existing production folder cannot be adopted by accident.
+- Do not touch other tools' channel folders, render queues or running builds. A `BUSY` file you did not write means leave it alone.
+
+## Creative ownership
+
+- Do not pick a niche, audience, language, look, voice, format, method, schedule or platform on the owner's behalf. Offer evidence and options, then wait.
+- Original work only. Study references for what works, then make something that is recognisably the channel's own. Do not copy names, thumbnails, scripts, characters or distinctive layouts.
+- Never imitate or clone a real person's voice or likeness without their recorded permission. Label synthetic narration where a platform requires it.
+
+## Facts and rights
+
+- Every factual claim in a script has a source in `facts.md` with its scope and date. Keep words like provisional, estimated and forecast when the source uses them.
+- Every asset in a cut has a rights record with evidence. An asset marked `unresolved` blocks delivery.
+- Clip only recordings the owner may use. The clipping tool does not download.
+
+## Honest verification
+
+- "Passed" requires someone to have looked or listened. Frames are opened and read. Audio is heard by the owner, or checked against a fresh transcript when a recogniser is installed.
+- Unchecked is reported as unchecked. Estimated word timing is reported as estimated.
+- After a fix, repeat every check the fix could have affected on the new file.
+
+## Secrets
+
+- Never write, print or store credentials. Account identifiers kept in a profile are public IDs only.

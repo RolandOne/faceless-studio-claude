@@ -1,21 +1,38 @@
+# OS and Python
 .DS_Store
 __pycache__/
 *.py[cod]
 .venv/
+venv/
+node_modules/
+
+# Secrets: never commit
 .env*
 *.key
 *.pem
 *credentials*
 *token.json
-*.sqlite*
-*.db*
-*.mp4
-*.wav
-*.mov
-*.mp3
-*.blend*
-node_modules/
+*secret*
+
+# Runtime channel data and generated media stay outside the repository
 studio-data/
+workspace/
 work/
 channels/
 dist/
+tmp*/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.aiff
+*.m4a
+*.blend*
+*.sqlite*
+*.db*
+
+# Local Claude Code settings
+.claude/settings.local.json
+CLAUDE.local.md

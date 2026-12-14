@@ -76,8 +76,10 @@ def compile_edit(spec):
         require(text(shot["visual"]), f"Describe the visual change in shot {i}")
         used = shot.get("uses", [])
         require(isinstance(used, list), f"Use a list of files in shot {i}")
-        if "image" in shot:
-            asset(shot["image"])
+        require(not ("image" in shot and "clip" in shot), f"Shot {i} names both an image and a clip")
+        for key in ("image", "clip"):
+            if key in shot:
+                asset(shot[key])
         for name in used:
             asset(name)
         plan["shots"].append(dict(shot, at=at))
