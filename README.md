@@ -126,6 +126,8 @@ python3 -B -m unittest discover -s tests
 claude plugin validate . --strict
 ```
 
+Contributor rules for Claude Code live in `.claude/CLAUDE.md`. Claude Code loads that file when you work in this repository; it is kept out of the repository root because a plugin root does not load a `CLAUDE.md`.
+
 Tests use synthetic media in temporary folders. Media tests need ffmpeg; render tests need a local Chrome and are skipped without one.
 
 ## More
