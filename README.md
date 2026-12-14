@@ -44,7 +44,7 @@ claude plugin marketplace add RolandOne/faceless-studio-claude
 claude plugin install faceless-studio@faceless-studio-claude --scope project
 ```
 
-Use `--scope user` to enable it everywhere. The repository is private, so the machine needs git access to it. Plugin skills are namespaced: the command is `/faceless-studio:faceless-studio` and specialists are `/faceless-studio:studio-script` and so on. The plugin also loads the guard hook.
+Use `--scope user` to enable it everywhere. Plugin skills are namespaced: the command is `/faceless-studio:faceless-studio` and specialists are `/faceless-studio:studio-script` and so on. The plugin also loads the guard hook.
 
 ### Option C: try it without installing
 

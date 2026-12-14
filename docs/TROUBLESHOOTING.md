@@ -9,7 +9,6 @@ Every tool prints `Stopped • reason` and exits non-zero when it refuses someth
 | `/faceless-studio` is not listed | Start a new session; skills load at session start. For the plugin the command is `/faceless-studio:faceless-studio`. |
 | `Already occupied, no changes made` from `install.py` | The project already has a skill or agent with that name. Nothing was changed. Rename or remove yours, or use the plugin instead. |
 | Links broke after moving the checkout | Links point at this folder. Run `install.py --uninstall` then install again, or use `--copy`. |
-| Plugin install cannot clone | The repository is private. The machine needs git access to it (`gh auth login` or an SSH key). |
 | A specialist cannot find `studio.py` | All skills must be installed together; specialists reach the tools through the `faceless-studio` skill folder. Re-run the installer. |
 | Guard hook does not fire | It ships with the plugin only. In a project install the tools still enforce the rules. |
 
