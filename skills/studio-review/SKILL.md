@@ -15,14 +15,15 @@ Shared rules and commands: [rules](../faceless-studio/references/rules.md), [ope
 
 ```sh
 S metric CHANNEL DAY PLATFORM 24 VIEWS --viewed PCT
-S metric CHANNEL DAY PLATFORM 168 VIEWS --viewed PCT --subs N
+S metric CHANNEL DAY PLATFORM 168 VIEWS --viewed PCT --subs N --saves N --shares N
 S report CHANNEL
+S pilot CHANNEL                      # a ten-video pilot: medians at 24 hours and seven days
 ```
 
-Only a post recorded as `live` accepts metrics. Leave unknown fields out; do not estimate them.
+Only a post recorded as `live` accepts metrics. Leave unknown fields out; do not estimate them. Saves, shares and subscribers are also shown per 1,000 views.
 
 2. **Compare like with like.** Same platform, same format, same age. `report` gives the median per group and each episode's ratio to it. Shorts and long-form are never mixed.
-3. **Read it carefully.** With fewer than about ten episodes in a group, treat every pattern as a lead. Views do not explain cause. Look for what the strongest and weakest episodes differ in: opening line, first frame, topic, length, pillar.
+3. **Read it carefully.** With fewer than about ten episodes in a group, treat every pattern as a lead. Views do not explain cause. Match the first drop in the audience to the moment of the first clue or the answer. Look for what the strongest and weakest episodes differ in: opening line, first frame, topic, length, pillar.
 4. **Write `analytics/report-DATE.md`:** the table, three observations with the episodes that show them, what cannot be concluded yet, and one proposed change. Method and report template: [analytics](references/analytics.md).
 
 ## Experiments
@@ -30,6 +31,8 @@ Only a post recorded as `live` accepts metrics. Leave unknown fields out; do not
 One change at a time, stated before release: the hypothesis, the single variable, the episodes it applies to, the measure, the age at which it is read and what result would count. Record the owner's go-ahead as a decision of kind `experiment`. Keep the channel identity stable; a new look needs a new pilot and approval through `studio-design`.
 
 ## Feed the plan
+
+Size the week from measured effort with the [weekly planning guide](../faceless-studio/references/editorial.md#plan-a-week-and-learn).
 
 Turn findings into backlog ideas (`S idea`), retire pillars that stay below median, and propose calendar changes. The owner decides. Run `studio-trends` when the backlog drops under three weeks of releases.
 

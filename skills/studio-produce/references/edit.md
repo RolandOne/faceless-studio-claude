@@ -26,6 +26,29 @@ Frame-accurate planning for an episode with an integer frame rate. Work inside t
 - Declare the mix and every image, clip and extra file (`uses`) in `assets` with a rights value of `original`, `owned`, `licensed`, `permitted` or `public-domain` and an evidence pointer. All paths stay inside the episode. Symlinks are refused.
 - Omit `audio` and `words` for a silent, frame-cued plan.
 
+## Story cues
+
+For an optional timing check, add a top-level `story` to edit.json. This complete example uses a silent continuous shot.
+
+```json
+{
+  "width": 1080, "height": 1920, "fps": 30, "frames": 240,
+  "shots": [{"at": 0, "visual": "Compare offset paper strips, then align them on a ruler"}],
+  "story": {
+    "opening_frames": 90,
+    "first_value": {"at": 36, "visual": "The ruler shows the strips start at different marks"},
+    "promises": [
+      {"question": "Which strip is longer?", "open": 0, "close": 168,
+       "evidence": "The tips match once both strips start at zero"}
+    ]
+  }
+}
+```
+
+Set `opening_frames` to the intended window in whole frames. At 30 fps, 90 means frames 0 through 89. Put the main question first. Its opening and the first useful visual must fall inside that window. Each question needs a visible answer cue at or after its opening and before the cut ends. Use frame numbers or `word:N` for `at`, `open` and `close`. No extra cuts are needed. Use a cue for each new question even when several overlap.
+
+Compile the plan as below to see resolved frame numbers. A late clue or missing answer stops compilation. This checks declared timing only. Inspect the [actual export](../../faceless-studio/references/editorial.md#check-the-export) for truth, readability, pacing and whether the image delivers the answer. Plans without `story` work unchanged.
+
 ## Commands
 
 ```sh

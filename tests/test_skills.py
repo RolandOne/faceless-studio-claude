@@ -109,8 +109,10 @@ class Skills(unittest.TestCase):
 
     def test_no_leftovers_from_other_hosts(self):
         banned = re.compile(r"\bCodex\b|ChatGPT|\$faceless-studio|\$studio-|openai\.yaml|\.agents/skills", re.I)
+        # The Astra step runs through Codex, so only the files that explain or run it may name it.
+        astra = {"astra.py", "astra-timing.md"}
         for path in list((REPO / "skills").rglob("*")) + list((REPO / "agents").glob("*.md")):
-            if path.is_file() and path.suffix in (".md", ".py", ".json", ".html"):
+            if path.is_file() and path.name not in astra and path.suffix in (".md", ".py", ".json", ".html"):
                 self.assertIsNone(banned.search(path.read_text(encoding="utf8")), path)
 
     def test_methods_registry(self):
@@ -178,7 +180,8 @@ class Guard(Case):
     def test_ledgers_are_protected_only_inside_a_workspace(self):
         self.tool("studio.py", "init", "alpha")
         ch = self.base / "data/alpha"
-        for name in ("decisions.json", "calendar.json", "costs.json", "episodes/x-v1/qa.json", "episodes/x-v1/assets.json"):
+        for name in ("decisions.json", "calendar.json", "costs.json", "episodes/x-v1/qa.json", "episodes/x-v1/assets.json",
+                     "pilot.json", "episodes/x-v1/astra/final-1.json"):
             self.assertEqual(self.ask(ch / name), "deny", name)
         self.assertEqual(self.ask("alpha/decisions.json", cwd=self.base / "data"), "deny")
         self.assertEqual(self.ask(self.base / "data/.studio-root"), "deny")

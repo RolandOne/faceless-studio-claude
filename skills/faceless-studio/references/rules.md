@@ -19,7 +19,7 @@ These rules bind every studio skill and subagent. They are enforced in the tools
 
 - A channel is one folder in the workspace. Read and write inside the channel you were asked about.
 - Do not copy a profile, style, voice, palette, script pattern or method from another channel. If the owner asks to reuse something, copy that one thing and note the request in the decision evidence.
-- The workspace lives outside every repository. The tools refuse a folder that already holds other files, so an existing production folder cannot be adopted by accident.
+- The workspace lives outside every repository. The tools refuse a folder that already holds other files, so an existing production folder cannot be taken over by accident. `adopt` is the one exception: it accepts only a folder of studio channels, shows what it found, needs the owner's yes and writes only a marker file.
 - Do not touch other tools' channel folders, render queues or running builds. A `BUSY` file you did not write means leave it alone.
 
 ## Creative ownership
@@ -36,7 +36,7 @@ These rules bind every studio skill and subagent. They are enforced in the tools
 
 ## Honest verification
 
-- "Passed" requires someone to have looked or listened. Frames are opened and read. Audio is heard by the owner, or checked against a fresh transcript when a recogniser is installed.
+- "Passed" requires someone to have looked or listened. Frames are opened and read. Audio is heard by the owner, checked against a fresh transcript when a recogniser is installed, or heard by Astra when the owner allows it and the log shows it read the sound.
 - Unchecked is reported as unchecked. Estimated word timing is reported as estimated.
 - After a fix, repeat every check the fix could have affected on the new file.
 

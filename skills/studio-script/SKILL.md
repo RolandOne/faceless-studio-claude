@@ -27,7 +27,7 @@ Prefer primary sources. Keep the source's hedging words. Then ask the `studio-fa
 - Shorts: usually 110–150 words for 45–60 seconds. Long-form: outline chapters first, each with its own small question and payoff, and get the outline approved before drafting.
 - Original wording only. Never paraphrase a competitor's script line by line.
 
-Structures and worked patterns: [script craft](references/script-craft.md).
+Compare openings together with their cover frame: [editorial guide](../faceless-studio/references/editorial.md#choose-the-opening-before-the-expensive-work). Structures and worked patterns: [script craft](references/script-craft.md).
 
 ## 3. Check pace
 
@@ -37,7 +37,17 @@ python3 "$T/words.py" lint script.txt --wpm 150 --seconds 30 60
 
 Fix sentences flagged as too long and confirm the estimated length fits the format. Read the script aloud in your head once more for tongue-twisters and for names or numbers the voice may mispronounce; list those in `pronunciation.md` for `studio-voice`.
 
-## 4. Package and decide
+## 4. Review it as speech
+
+Before any voice, captions or shots, work through the [spoken script review](references/narration.md): retell it from memory, score it and rewrite the weakest line. Compare related episodes together:
+
+```sh
+python3 "$T/narration.py" script.txt ../other-episode-v1/script.txt
+```
+
+The helper finds repeated wording. It cannot tell whether a script is good or true. A script-only request ends here with the reviewed words.
+
+## 5. Package and decide
 
 Save `script.txt` (spoken words only, no stage directions), three titles, a short description with sources and credits, and the display spelling of any phonetic respellings. Show the owner the script, the titles and the fact sheet summary. Record the answer:
 

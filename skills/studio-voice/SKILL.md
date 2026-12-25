@@ -29,7 +29,7 @@ python3 "$T/audio.py" normalize voice/a-raw.aiff voice/audition-a.wav --lufs -16
 python3 "$T/audio.py" measure voice/audition-a.wav
 ```
 
-Record engine, voice name, rate and settings for each take in `voice/auditions.md`. You cannot hear. Tell the owner that, give them the files to play, and ask which voice and what to change. If a recogniser is installed, transcribe each take and report words that came out wrong; that finds errors but does not judge tone.
+Record engine, voice name, rate and settings for each take in `voice/auditions.md`. You cannot hear. With the owner's permission, `astra.py voice` can listen for stumbles and stress ([Astra timing](../studio-produce/references/astra-timing.md)). Tell the owner you cannot hear, give them the files to play, and ask which voice and what to change. If a recogniser is installed, transcribe each take and report words that came out wrong; that finds errors but does not judge tone.
 
 ## 3. Record the full take
 

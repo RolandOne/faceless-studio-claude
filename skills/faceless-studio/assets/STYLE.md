@@ -4,6 +4,8 @@
 
 Who chose this direction, when, and for which channel? What is the audience promise?
 
+Which three episode questions fit that promise? What stays recognizable each time, and what new thing brings the viewer back?
+
 ## Identity
 
 What distinguishes the visual language, composition, palette, typography and pacing? What should never appear? Which references may be used, with what rights?

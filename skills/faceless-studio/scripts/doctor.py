@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from astra import tools as astra_tools
 from chrome import find as find_chrome
 
 
@@ -49,6 +50,8 @@ def main():
         "edge-tts": dict(found=edge, needed_for="free neural narration with word boundaries (sends text to a Microsoft service)", fallback="say, or the owner's own recording"),
         "say": dict(found=which("say"), needed_for="offline macOS narration drafts", fallback="the owner's own recording"),
         "piper": dict(found=which("piper"), needed_for="offline neural narration", fallback="say or edge-tts"),
+        "astra": dict(found=all(astra_tools().values()), needed_for="watching and listening to cuts through the owner's own OpenAI sign-in",
+                      fallback="ask the owner to listen; sound stays unchecked until then"),
         "pillow": dict(found=bool(importlib.util.find_spec("PIL")), needed_for="optional image work in Python", fallback="ffmpeg and Chrome cover the bundled tools"),
     }
     free = shutil.disk_usage(Path.home()).free

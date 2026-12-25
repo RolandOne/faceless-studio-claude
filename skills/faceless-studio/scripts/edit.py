@@ -61,17 +61,43 @@ def compile_edit(spec):
                     f"Invalid, overlapping or out-of-range word {i}")
             words.append((start, end, " ".join(label.split())))
 
+    def cue(at, label):
+        if isinstance(at, str) and at.startswith("word:"):
+            index = int(at[5:])
+            require(1 <= index <= len(words), f"Unknown word in {label}")
+            at = round(words[index-1][0] * fps)
+        require(type(at) is int and 0 <= at < frames, f"Out-of-range cue in {label}")
+        return at
+
+    if "story" in data:
+        story = data["story"]
+        require(isinstance(story, dict), "Supply a story object")
+        limit = story.get("opening_frames")
+        require(type(limit) is int and 1 <= limit <= frames, "Check opening_frames against the cut")
+        first = story.get("first_value")
+        require(isinstance(first, dict) and text(first.get("visual")), "Describe the first useful visual")
+        at = cue(first.get("at"), "first_value")
+        require(at < limit, f"First useful visual at frame {at} misses opening frames 0–{limit-1}")
+        promises = story.get("promises")
+        require(isinstance(promises, list) and promises, "List at least one story promise")
+        resolved = []
+        for i, item in enumerate(promises, 1):
+            require(isinstance(item, dict) and text(item.get("question")) and text(item.get("evidence")),
+                    f"Describe the question and visible answer for promise {i}")
+            start = cue(item.get("open"), f"promise {i} opening")
+            end = cue(item.get("close"), f"promise {i} answer")
+            require(start <= end, f"Promise {i} closes before it opens")
+            if i == 1:
+                require(start < limit, "Introduce the main question during the opening")
+            resolved.append(dict(item, open=start, close=end))
+        plan["story"] = dict(story, first_value=dict(first, at=at), promises=resolved)
+
     require(isinstance(data["shots"], list) and data["shots"], "Supply at least one shot")
     for i, shot in enumerate(data["shots"], 1):
         require("seconds" not in shot and "frames" not in shot,
                 f"Shot {i} duration is derived from cue positions. Specify only at.")
-        at = shot["at"]
-        if isinstance(at, str) and at.startswith("word:"):
-            index = int(at[5:])
-            require(1 <= index <= len(words), f"Unknown word in shot {i}")
-            at = round(words[index-1][0] * fps)
-        require(type(at) is int and 0 <= at < frames
-                and (at > plan["shots"][-1]["at"] if i > 1 else at == 0),
+        at = cue(shot["at"], f"shot {i}")
+        require(at > plan["shots"][-1]["at"] if i > 1 else at == 0,
                 f"Start at frame zero and advance each shot. Check shot {i}")
         require(text(shot["visual"]), f"Describe the visual change in shot {i}")
         used = shot.get("uses", [])

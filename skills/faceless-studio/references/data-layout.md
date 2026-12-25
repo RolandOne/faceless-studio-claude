@@ -10,6 +10,7 @@ $DATA/
     STYLE.md                   the approved style brief, versioned by style_version
     decisions.json             every owner decision, bound to file hashes
     calendar.json              slots, release packages, receipts, metrics
+    pilot.json                 a ten-video pilot's idea and ordered episodes, if any
     backlog.json               ideas with pillar and source
     costs.json                 actual spending against approved limits
     research/                  interview.md, niches.md, channels.md, trends-DATE.md
@@ -25,6 +26,7 @@ $DATA/
       words.json edit.json timeline.json captions.srt
       voice/                   auditions and the chosen take
       review-N/                frames, contact sheet, frames.json
+      astra/                     timing notes from Astra, one report per review
       qa.json quality-report.md
       master.mp4 cover.png release.json review.md
       scratch/                 temporary frames and drafts, safe to clean

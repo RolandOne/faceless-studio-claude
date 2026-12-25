@@ -10,9 +10,11 @@ Slugs are lowercase letters, digits and hyphens. `DAY` is an ISO date. Evidence 
 S init CHANNEL            # blank profile, blank STYLE.md, empty ledgers and folders
 S status                  # every channel: decisions, episode stages, calendar, free disk
 S storage [CHANNEL]       # read-only sizes per episode and scratch folder
+S pilot CHANNEL [--idea TEXT]   # start a ten-video pilot, or read its progress and results
+S adopt [--apply --evidence WHERE]   # preview, then mark, a workspace made by the earlier studio tool
 ```
 
-`init` on a new empty folder marks it as a workspace. Any other folder is refused. Edit `profile.json` with the owner's answers; unknowns stay `null`. Set `timezone` (IANA name), `local_time` (`HH:MM`), `weekdays` (ISO numbers, Monday is 1) and `platforms` (destination key to public account ID) before planning a calendar.
+`init` on a new empty folder marks it as a workspace. Any other folder is refused. `adopt` accepts a folder whose loose contents are only folders and which holds at least one studio channel. It writes the marker and nothing else, and lists what it will leave alone. `status` then shows each older episode under `untracked` until `track` adds its tracker. Edit `profile.json` with the owner's answers; unknowns stay `null`. Set `timezone` (IANA name), `local_time` (`HH:MM`), `weekdays` (ISO numbers, Monday is 1) and `platforms` (destination key to public account ID) before planning a calendar.
 
 ## Decisions and gates
 
@@ -23,12 +25,13 @@ S decide CHANNEL spend approve --question Q --evidence WHERE --limit 20  # spend
 S gate CHANNEL KIND [--episode EP]                                        # exit 0 only if approved and unchanged
 ```
 
-Kinds in use: `discovery`, `niche`, `strategy`, `direction`, `brand`, `script`, `voice`, `storyboard`, `pilot`, `calendar`, `setup`, `spend`, `cleanup`. Any slug works for a new kind. `--file` paths are relative to the episode when `--episode` is given, otherwise to the channel.
+Kinds in use: `discovery`, `niche`, `strategy`, `direction`, `brand`, `script`, `voice`, `storyboard`, `pilot`, `calendar`, `setup`, `spend`, `cleanup`, `astra`. Any slug works for a new kind. `--file` paths are relative to the episode when `--episode` is given, otherwise to the channel.
 
 ## Episodes
 
 ```sh
 S episode CHANNEL NAME [--format short|long|...]   # creates episodes/NAME-v1, then -v2, -v3
+S track CHANNEL EPISODE [--format F]               # add the tracker and rights ledger to an older episode folder
 S progress CHANNEL EPISODE STAGE todo|active|done|blocked [--note TEXT]
 S asset CHANNEL EPISODE assets/file.png --rights original|owned|licensed|permitted|public-domain|unresolved \
     --source URL-or-recipe --evidence WHERE [--creator C --license L --attribution TEXT]
@@ -42,6 +45,7 @@ Stages: brief, facts, script, voice, storyboard, assets, visuals, edit, sound, c
 
 ```sh
 python3 "$T/words.py" lint script.txt --wpm 150 --seconds 30 60
+python3 "$T/narration.py" script.txt [other-episode/script.txt ...]   # repeated openings, endings and clipped runs
 python3 "$T/words.py" convert timings.json > words.json     # whisper.cpp, Whisper, Edge TTS boundaries, SRT, VTT
 python3 "$T/words.py" align script.txt heard.json > words.json   # script spelling on measured times
 python3 "$T/words.py" estimate script.txt voice.wav > words.json # no recogniser: marked estimated

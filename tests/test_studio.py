@@ -64,6 +64,61 @@ class Studio(unittest.TestCase):
         self.assertEqual(self.cmd("plan","alpha",DAY)["added"],[])
         self.cmd("stage","beta",DAY,"one",fail=True)
 
+    def test_pilot_starts_private_and_resumes_without_overwriting(self):
+        self.cmd("pilot","alpha","--idea","Wrong channel",fail=True)
+        self.cmd("pilot","new","--idea"," ",fail=True)
+        pilot=self.cmd("pilot","new","--idea","Hidden machines")
+        self.assertEqual(len(pilot["episodes"]),10)
+        self.assertEqual(self.cmd("status")["calendar"],[])
+        root=self.base/"new"
+        self.assertEqual(sorted(p.name for p in (root/"episodes").iterdir()),
+                         [r["episode"] for r in pilot["episodes"]])
+        (root/"episodes"/"ep01-v1"/"master.mp4").write_bytes(b"private")
+        self.cmd("pilot","new","--idea","Overwrite",fail=True)
+        resumed=self.cmd("pilot","new")
+        self.assertEqual(resumed["idea"],"Hidden machines")
+        self.assertEqual(resumed["episodes"][0]["files"],["master.mp4"])
+        self.assertEqual(resumed["episodes"][0]["state"],"local")
+        self.assertEqual(resumed["results"],[])
+        self.cmd("pilot","beta","--idea","Another test")
+        pilots=self.cmd("status")["pilots"]
+        self.assertEqual([(p["channel"],p["masters_present"],p["total"]) for p in pilots],
+                         [("beta",0,10),("new",1,10)])
+        (self.base/"beta"/"pilot.json").write_text("{}")
+        pilots=self.cmd("status")["pilots"]
+        self.assertIn("error",pilots[0])
+        self.assertEqual(pilots[1]["idea"],"Hidden machines")
+
+    def test_pilot_counts_each_live_episode_once_per_window_and_platform(self):
+        self.configure()
+        self.approve()
+        self.cmd("record","alpha",DAY,"first","live","https://example.invalid/one")
+        self.cmd("record","alpha",DAY,"second","scheduled","test-receipt")
+        for hours,views in (("22","9"),("24","100"),("24","120"),("28","500"),("168","900")):
+            self.cmd("metric","alpha",DAY,"first",hours,views)
+        next_day=str(dt.date.fromisoformat(DAY)+dt.timedelta(days=1))
+        shutil.copytree(self.job,self.job.parent/"two")
+        (self.job.parent/"two"/"master.mp4").write_bytes(b"another fixture")
+        two=self.cmd("stage","alpha",next_day,"two")
+        self.cmd("approve","alpha",next_day,two["fingerprint"],"fixture")
+        self.cmd("record","alpha",next_day,"first","live","https://example.invalid/two")
+        self.cmd("record","alpha",next_day,"second","live","https://example.invalid/other")
+        self.cmd("metric","alpha",next_day,"first","25","80","--shares","0")
+        self.cmd("metric","alpha",next_day,"second","24","1000")
+        (self.ch/"pilot.json").write_text(json.dumps(dict(idea="test",episodes=["one","two"])))
+        report=self.cmd("pilot","alpha")
+        self.assertEqual(report["episodes"][0]["posts"]["second"]["state"],"scheduled")
+        self.assertEqual(self.cmd("status")["pilots"][0]["recorded_posts"],
+                         {"first":{"live":2},"second":{"scheduled":1,"live":1}})
+        self.assertEqual(report["episodes"][1]["missing_windows"]["first"],[168])
+        daily,weekly,other=report["results"]
+        self.assertEqual(daily["medians"]["views"],dict(value=100,n=2))
+        self.assertEqual(daily["medians"]["shares_per_1000"],dict(value=0,n=1))
+        self.assertEqual(weekly["medians"]["views"],dict(value=900,n=1))
+        self.assertEqual(other["medians"]["views"],dict(value=1000,n=1))
+        self.cmd("withdraw","alpha",DAY)
+        self.assertEqual(self.cmd("pilot","alpha")["results"][0]["n"],1)
+
     def test_account_hash_and_approvals(self):
         self.configure()
         self.cmd("stage","alpha",DAY,"one")
@@ -97,6 +152,24 @@ class Studio(unittest.TestCase):
         self.master.write_bytes(b"replacement")
         self.cmd("stage","alpha",DAY,"one")
         self.cmd("preflight","alpha",DAY,"second","acct-b",fail=True)
+
+    def test_saves_and_shares(self):
+        self.configure()
+        self.approve()
+        self.cmd("record","alpha",DAY,"first","live","https://example.invalid/verified")
+        args=("metric","alpha",DAY,"first","24")
+        empty=self.cmd(*args,"0","--shares","0")
+        self.assertIsNone(empty["saves"])
+        self.assertEqual(empty["shares"],0)
+        self.assertIsNone(empty["shares_per_1000"])
+        for flag in ("--shares","--saves"):
+            self.cmd(*args,"100",flag,"-1",fail=True)
+        row=self.cmd(*args,"300","--shares","1","--saves","0","--subs","-3")
+        self.assertEqual(row["shares_per_1000"],3.333)
+        self.assertEqual(row["saves_per_1000"],0)
+        self.assertEqual(row["subs_per_1000"],-10)
+        slots=json.loads((self.ch/"calendar.json").read_text())
+        self.assertEqual(slots[DAY]["metrics"],[empty,row])
 
     def test_cleanup(self):
         self.configure()

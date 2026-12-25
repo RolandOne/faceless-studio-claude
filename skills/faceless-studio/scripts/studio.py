@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import statistics
 import sys
 import time
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -67,6 +68,23 @@ def inside(base, name):
 
 def ledger(path, default):
     return read(path) if path.exists() else default
+
+
+def track(ch, job, form):
+    """Add the stage tracker and rights ledger to an episode folder. Existing files are kept."""
+    added = []
+    for part in ("scratch", "assets"):
+        if not (job/part).exists():
+            (job/part).mkdir()
+            added.append(part + "/")
+    base = re.fullmatch(r"(.+)-v\d+", job.name)
+    for name, value in (("state.json", dict(channel=ch.name, episode=job.name, name=base[1] if base else job.name,
+                                            created=dt.datetime.now(UTC).isoformat(), format=form, stages={}, history=[])),
+                        ("assets.json", {})):
+        if not (job/name).exists():
+            save(job/name, value)
+            added.append(name)
+    return added
 
 
 def versions(ch, name):
@@ -197,13 +215,106 @@ def clean(ch, job, slot, apply):
                 free_before=free,free_after=shutil.disk_usage(ch).free)
 
 
+def pilot_report(ch, slots):
+    """Summarize local evidence. Each live episode contributes once per platform and age."""
+    path = ch/"pilot.json"
+    require(path.resolve() == path and path.is_file(), "No pilot here. Check the existing channel ledger.")
+    pilot = read(path)
+    names = pilot["episodes"]
+    require(isinstance(names, list) and names and len(set(names)) == len(names), "Check pilot episode IDs")
+    rows, groups = [], {}
+    for name in names:
+        job = ch/"episodes"/slug(name)
+        require(job.resolve() == job, "Unsafe pilot episode path")
+        files = [job/f for f in ("master.mp4", "review.md", "release.json")]
+        present = [f.name for f in files if f.resolve() == f and f.is_file() and f.stat().st_size]
+        row = dict(episode=name, files=present, state="local", posts={})
+        rows.append(row)
+        matches = [s for s in slots.values() if s.get("episode") == name]
+        if not matches:
+            continue
+        require(len(matches) == 1, f"Reconcile multiple slots for {name}")
+        slot = matches[0]
+        row.update(state=slot["state"], at=slot["at"], posts=slot["posts"])
+        if slot["state"] != "approved":
+            continue
+        for platform, post in slot["posts"].items():
+            if post["state"] != "live":
+                continue
+            samples = [m for m in slot.get("metrics", []) if m["episode"] == name
+                       and m["platform"] == platform and m["recorded"] >= post["checked"]]
+            row.setdefault("missing_windows", {})[platform] = []
+            for age, tolerance in ((24, 2), (168, 12)):
+                nearest = min(reversed(samples), key=lambda m: abs(m["age_hours"] - age), default=None)
+                if nearest is None or abs(nearest["age_hours"] - age) > tolerance:
+                    row["missing_windows"][platform].append(age)
+                    continue
+                groups.setdefault((platform, age), []).append(nearest)
+    results = []
+    for (platform, age), samples in sorted(groups.items()):
+        summary = dict(platform=platform, target_hours=age, n=len(samples), medians={})
+        for key in ("views", "average_viewed_pct", "subs_per_1000", "shares_per_1000", "saves_per_1000"):
+            values = [m[key] for m in samples if m.get(key) is not None]
+            if values:
+                summary["medians"][key] = dict(value=statistics.median(values), n=len(values))
+        results.append(summary)
+    counts = {}
+    for row in rows:
+        for platform, post in row["posts"].items():
+            states = counts.setdefault(platform, {})
+            states[post["state"]] = states.get(post["state"], 0) + 1
+    return dict(channel=ch.name, idea=pilot["idea"], total=len(rows),
+                masters_present=sum("master.mp4" in r["files"] for r in rows),
+                recorded_posts=counts, episodes=rows, results=results)
+
+
+def channel_folders(root):
+    """Sort a workspace's folders into channels this tool can run and everything else."""
+    good, other = [], []
+    for path in sorted(p for p in root.iterdir() if not p.name.startswith(".")):
+        ok = path.is_dir() and not path.is_symlink() and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", path.name)
+        if ok:
+            try:
+                slots, profile = read(path/"calendar.json"), read(path/"profile.json")
+                ok = ((path/"STYLE.md").is_file() and (path/"episodes").is_dir() and "platforms" in profile
+                      and isinstance(slots, dict) and all(k in s for s in slots.values() for k in ("at", "day", "state")))
+            except (OSError, ValueError, TypeError):
+                ok = False
+        (good if ok else other).append(path.name)
+    return good, other
+
+
+def adopt(root, a):
+    """Mark a workspace made by the earlier studio tool. Writes the marker and changes nothing else."""
+    require(root.is_dir(), "No such folder")
+    require(not (root/MARK).exists(), "Already a Faceless Studio workspace")
+    good, other = channel_folders(root)
+    require(good, "No studio channels here. A channel has profile.json, calendar.json, STYLE.md and episodes/.")
+    loose = [n for n in other if not (root/n).is_dir()]
+    require(not loose, f"Loose files here, so this is not a studio workspace: {', '.join(loose[:5])}")
+    if a.apply:
+        require(a.evidence.strip(), "Record where the owner agreed with --evidence")
+        (root/MARK).write_text(f"faceless-studio-claude workspace\nadopted {dt.datetime.now(UTC).isoformat()} - {a.evidence}\n",
+                               encoding="utf8")
+    return dict(applied=a.apply, channels=good, left_alone=other,
+                note="Only the marker file is written. Channel files stay as they are.")
+
+
 def run(root, a):
     op=a.command
     if op=="status":
         result=[]
+        pilots=[]
         for cal in sorted(root.glob("*/calendar.json")):
             require(cal.resolve()==cal, "Unsafe calendar path")
-            for day,slot in sorted(read(cal).items()):
+            slots=read(cal)
+            if (cal.parent/"pilot.json").is_file():
+                try:
+                    report=pilot_report(cal.parent, slots)
+                    pilots.append({k:v for k,v in report.items() if k not in ("episodes","results")})
+                except (ValueError, KeyError, TypeError, OSError) as exc:
+                    pilots.append(dict(channel=cal.parent.name, error=str(exc)))
+            for day,slot in sorted(slots.items()):
                 result.append(dict(channel=cal.parent.name,day=day,at=slot["at"],episode=slot.get("episode"),
                                    state=slot["state"],posts={k:v["state"] for k,v in slot.get("posts",{}).items()}))
         channels=[]
@@ -218,8 +329,10 @@ def run(root, a):
             for entry in ledger(ch/"decisions.json",[]):
                 latest[(entry["kind"],entry.get("episode"))]=entry["answer"]
             channels.append(dict(channel=ch.name,configured=bool(read(ch/"profile.json").get("style_version")),
-                                 episodes=jobs,decisions=[dict(kind=k,episode=e,answer=v) for (k,e),v in latest.items()]))
-        return dict(free_bytes=shutil.disk_usage(root).free,channels=channels,
+                                 episodes=jobs,untracked=[j.name for j in sorted((ch/"episodes").iterdir())
+                                                          if j.is_dir() and not (j/"state.json").exists()],
+                                 decisions=[dict(kind=k,episode=e,answer=v) for (k,e),v in latest.items()]))
+        return dict(free_bytes=shutil.disk_usage(root).free,channels=channels,pilots=pilots,
                     calendar=sorted(result,key=lambda r:dt.datetime.fromisoformat(r["at"])))
     if op=="storage":
         rows=[]
@@ -236,7 +349,11 @@ def run(root, a):
     ch = root/slug(a.channel)
     require(ch.resolve()==ch, "Unsafe channel path")
     calendar = ch/"calendar.json"
-    if op=="init":
+    new_pilot = op=="pilot" and a.idea is not None
+    if new_pilot:
+        require(a.idea.strip(), "Supply a pilot idea")
+        require(not ch.exists(), "Channel exists. Resume with pilot CHANNEL without --idea.")
+    if op=="init" or new_pilot:
         ch.mkdir(mode=0o700)
         for name in ("episodes","research","strategy","design","brand","analytics"):
             (ch/name).mkdir()
@@ -245,9 +362,18 @@ def run(root, a):
         save(calendar,{})
         save(ch/"decisions.json",[])
         save(ch/"backlog.json",[])
+        if new_pilot:
+            names=[f"ep{i:02}-v1" for i in range(1,11)]
+            save(ch/"pilot.json",dict(idea=a.idea.strip(),episodes=names))
+            for name in names:
+                (ch/"episodes"/name).mkdir()
+                track(ch,ch/"episodes"/name,None)
+            return pilot_report(ch,{})
         return str(ch)
     require(calendar.resolve()==calendar,"Unsafe calendar path")
     slots=read(calendar)
+    if op=="pilot":
+        return pilot_report(ch,slots)
     profile=read(ch/"profile.json")
     if op=="plan":
         require(profile.get("timezone") and profile.get("local_time") and profile.get("weekdays"),
@@ -270,12 +396,14 @@ def run(root, a):
         require(len(name)<=56,"Use a shorter episode name")
         job=ch/"episodes"/f"{name}-v{(versions(ch,name) or [0])[-1]+1}"
         job.mkdir()
-        for part in ("scratch","assets"):
-            (job/part).mkdir()
-        save(job/"state.json",dict(channel=ch.name,episode=job.name,name=name,created=stamp,
-                                   format=a.format,stages={},history=[]))
-        save(job/"assets.json",{})
+        track(ch,job,a.format)
         return dict(episode=job.name,path=str(job),previous=[f"{name}-v{n}" for n in versions(ch,name)[:-1]])
+    if op=="track":
+        job=ch/"episodes"/slug(a.episode)
+        require(job.resolve()==job and job.is_dir(),"No such episode folder")
+        require(not (job/"state.json").exists(),"Already tracked")
+        require(not (job/"BUSY").exists(),"Build active")
+        return dict(episode=job.name,added=track(ch,job,a.format))
     if op in ("decide","gate","progress","asset","assets","cost"):
         episode=getattr(a,"episode",None)
         job=None
@@ -364,7 +492,8 @@ def run(root, a):
             mid=(views[(len(views)-1)//2]+views[len(views)//2])/2
             rows.append(dict(platform=platform,age_hours=age,sample=len(items),median_views=mid,episodes=[
                 dict(day=m["day"],episode=m["episode"],views=m["views"],vs_median=round(m["views"]/mid,3) if mid else None,
-                     average_viewed_pct=m["average_viewed_pct"],subs_per_1000=m["subs_per_1000"]) for m in items]))
+                     average_viewed_pct=m["average_viewed_pct"],
+                     **{k:m.get(k) for k in ("subs_per_1000","saves_per_1000","shares_per_1000")}) for m in items]))
         return dict(channel=ch.name,groups=rows,
                     note="Matched ages only. Small samples show direction, not proof. Views do not explain cause.")
     require(a.day in slots, "Plan the day first")
@@ -436,8 +565,11 @@ def run(root, a):
             require(a.views>=0 and a.hours>0 and math.isfinite(a.hours),"Invalid age or views")
             require(a.viewed is None or (math.isfinite(a.viewed) and a.viewed>=0),"Invalid percentage")
             result=dict(platform=platform,age_hours=a.hours,views=a.views,average_viewed_pct=a.viewed,
-                        net_subscribers=a.subs,subs_per_1000=round(1000*a.subs/a.views,3)
-                        if a.views and a.subs is not None else None,recorded=stamp,episode=name)
+                        recorded=stamp,episode=name)
+            for key,count in (("subs",a.subs),("saves",a.saves),("shares",a.shares)):
+                require(key=="subs" or count is None or count>=0,f"Invalid {key} count")
+                result["net_subscribers" if key=="subs" else key]=count
+                result[key+"_per_1000"]=round(1000*count/a.views,3) if a.views and count is not None else None
             slot.setdefault("metrics",[]).append(result)
     slot.setdefault("history",[]).append(dict(time=stamp,operation=op,episode=name,detail=result))
     save(calendar,slots)
@@ -486,6 +618,11 @@ def main():
     sub("report","channel")
     sub("assign","channel","day").add_argument("idea",type=int)
     sub("init","channel")
+    ad=commands.add_parser("adopt",help="Preview, then mark, a workspace made by the earlier studio tool")
+    ad.add_argument("--apply",action="store_true")
+    ad.add_argument("--evidence",default="",help="Where the owner agreed")
+    sub("track","channel","episode").add_argument("--format")
+    sub("pilot","channel").add_argument("--idea",help="Start a new ten-video pilot. Omit to read progress and metrics.")
     sub("plan","channel","start").add_argument("--days",type=int,default=30)
     sub("stage","channel","day","episode")
     sub("approve","channel","day","fingerprint","evidence")
@@ -499,6 +636,8 @@ def main():
     metric.add_argument("views",type=int)
     metric.add_argument("--viewed",type=float)
     metric.add_argument("--subs",type=int)
+    metric.add_argument("--saves",type=int)
+    metric.add_argument("--shares",type=int)
     sub("cleanup","channel","day").add_argument("--apply",action="store_true")
     a=p.parse_args()
     if not a.root:
@@ -508,11 +647,15 @@ def main():
         p.error("Choose an absolute private workspace path")
     root=workspace.resolve()
     os.umask(0o077)
+    if a.command=="adopt":
+        print(json.dumps(adopt(root,a),indent=2,ensure_ascii=False))
+        return
     root.mkdir(mode=0o700,parents=True,exist_ok=True)
     if not (root/MARK).exists():
         # Only a new, empty folder becomes a workspace. Existing work is never adopted.
-        if a.command!="init" or any(x.name not in (".studio.lock",".DS_Store") for x in root.iterdir()):
-            p.error("Not a Faceless Studio workspace. Choose a new, empty private folder and run init.")
+        if not (a.command=="init" or (a.command=="pilot" and a.idea is not None)) or any(x.name not in (".studio.lock",".DS_Store") for x in root.iterdir()):
+            p.error("Not a Faceless Studio workspace. Choose a new, empty private folder and run init, "
+                    "or run adopt to preview a workspace made by the earlier studio tool.")
         (root/MARK).write_text("faceless-studio-claude workspace\n")
     with (root/".studio.lock").open("a") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)

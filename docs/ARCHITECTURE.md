@@ -18,7 +18,7 @@ faceless-studio-claude/
     studio-produce/references/methods/   one card per production method
   agents/                  four subagents
   hooks/                   hooks.json and guard.py
-  tests/                   54 tests
+  tests/                   74 tests
   docs/                    this file, examples, troubleshooting, comparison
   install.py               per-project installer
   .claude/CLAUDE.md        rules for working on this repository (kept out of the plugin root, which does not load it)
@@ -100,12 +100,16 @@ The Codex version bound a release to file hashes. This version extends that to e
 ### Isolation
 
 - A channel is a folder. Commands take a channel slug and resolve every path inside it; relative paths with `..`, absolute paths and symlinks are refused.
-- A workspace is marked with `.studio-root`. `init` claims only a new, empty folder. Any other folder is refused, so an existing production folder cannot be adopted.
+- A workspace is marked with `.studio-root`. `init` claims only a new, empty folder. Any other folder is refused, so an existing production folder cannot be taken over by accident. `adopt` is the one way in for channels made with the earlier studio tool: it accepts only a folder of studio channels, previews first, needs recorded evidence and writes only the marker.
 - Nothing in the skills carries a default niche, look or voice. Templates hold placeholders.
 
 ### Honest quality review
 
-`verify.py qa init` measures the file and fills only the `export` item. The other fifteen items start `unchecked`. `qa judge` refuses a visual pass without a frame from a sheet made from that exact master, and refuses a listening pass unless the owner listened or a fresh transcript exists. A new master resets everything. Exit code 3 means "nothing failed, something unchecked", so an incomplete review cannot be mistaken for a pass. The `studio-reviewer` subagent runs in its own context and sees the frames, not the build conversation.
+`verify.py qa init` measures the file and fills only the `export` item. The other fifteen items start `unchecked`. `qa judge` refuses a visual pass without a frame from a sheet made from that exact master, and refuses a listening pass unless the owner listened, a fresh transcript exists, or Astra heard that exact file. A new master resets everything. Exit code 3 means "nothing failed, something unchecked", so an incomplete review cannot be mistaken for a pass. The `studio-reviewer` subagent runs in its own context and sees the frames, not the build conversation.
+
+### Astra advises on timing
+
+Claude cannot hear. `astra.py` runs GPT-6.3 Astra through the owner's own Codex sign-in on a temporary copy of a take or cut. It needs a recorded `astra` decision because the file is uploaded to OpenAI, and it removes OpenAI keys from the environment so a review cannot create API charges. Whether sound was read is taken from Codex's event log as well as the model's answer. Suggested times are put on the nearest measured word, because the model's times are approximate. The tool writes a report and nothing else; Claude makes the edits. Any failure leaves the sound unchecked.
 
 ### Pluggable production methods
 

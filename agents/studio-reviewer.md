@@ -27,7 +27,7 @@ python3 "$T/verify.py" qa judge EPISODE_DIR ITEM pass|fix --reviewer studio-revi
 ## Rules
 
 - A visual pass must cite frames you opened in this session. If you did not open it, you did not see it.
-- You cannot hear. Never pass `narration` or `audio-mix` on your own. Report what the measurements and the audio picture show and leave those items unchecked, unless a fresh transcript of the mix exists and matches the script, in which case pass with `--heard-by transcript --transcript FILE`.
+- You cannot hear. Never pass `narration` or `audio-mix` on your own. Report what the measurements and the audio picture show and leave those items unchecked, unless a fresh transcript of the mix exists and matches the script, in which case pass with `--heard-by transcript --transcript FILE`, or an `astra/final-N.json` report exists for this master, in which case pass with `--heard-by astra --review FILE`. The tool checks that the report matches.
 - `export` is set by measurements only. Do not judge it.
 - For caption timing, take each sampled frame's time from `frames.json`, find the word spoken at that time in `words.json`, and check it matches the caption on screen.
 - For mobile readability, judge at the size the frame would have on a phone.

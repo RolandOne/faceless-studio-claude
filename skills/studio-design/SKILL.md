@@ -11,7 +11,7 @@ Read `profile.json`, `strategy/strategy.md` and the pilot question. Shared rules
 
 ## 1. Listen first
 
-Ask the owner to describe the feeling, references they like and dislike, and hard constraints. If they already have a direction, build that. Otherwise propose two to four directions that differ in method, not only in colour.
+Ask the owner to describe the feeling, references they like and dislike, and hard constraints. If they already have a direction, build that. Otherwise propose two to four directions that differ in method, not only in colour. When the positioning is open, also compare curiosity, tension and mastery for the same question: [editorial guide](../faceless-studio/references/editorial.md#choose-a-series).
 
 ## 2. Check what this machine can make
 

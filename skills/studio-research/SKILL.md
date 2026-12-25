@@ -27,6 +27,8 @@ Read the channel's `profile.json` and `research/interview.md`. Tools and rules a
 
 For each niche add: who watches, the underserved question, why this owner could sustain it, likely monthly cost and hours, rights or accuracy risks, and three example video ideas. End with a recommendation and its weakest point.
 
+For an open choice, also compare why viewers would return, three future episodes and the likeliest reason the series stalls: [series comparison](../faceless-studio/references/editorial.md#choose-a-series).
+
 ## Decision
 
 Show the comparison. Ask which niche to take forward, or whether to research further. Record the answer as `niche` with `--file research/niches.md`, then hand the chosen niche to `studio-strategy`. For an established channel, start from its own results and never change an approved identity because of one competitor.

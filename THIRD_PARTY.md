@@ -11,6 +11,7 @@ The Python tools use only the Python standard library. At run time they call pro
 | FFmpeg, ffprobe | Encoding, mixing, measurement | LGPL or GPL depending on the build | No |
 | Google Chrome or Chromium | Drawing HTML, SVG and Canvas frames | Chrome terms; Chromium BSD-style | No |
 | Blender | Optional 3D rendering | GPL-2.0-or-later | No |
+| Codex with its video tool | Optional review of picture and sound by GPT-6.3 Astra, through the owner's own account. Uploads the reviewed file to OpenAI | OpenAI terms | No |
 | macOS `say` | Optional draft narration | Apple software licence; check voice terms before commercial use | No |
 
 Optional tools an owner may choose to add, each needing their approval: Edge TTS client, Piper, Kokoro, whisper.cpp, mlx-whisper, Remotion (free for individuals and small teams; a company licence applies above a size threshold, check current terms), three.js (MIT, vendored per episode with its licence file).
@@ -34,6 +35,8 @@ These public projects were read on 2026-12-14 to learn common techniques. Genera
 | Matteoikarieth96/cartoon-shorts-skill | MIT | Driving Chrome over the DevTools protocol without packages; a written threat model |
 | DrFIRASS/faceless-reels-skill | MIT | Flicker scanning; cost caps per run |
 | browser-use/video-use, heygen-com/hyperframes, nateherkai/herk-edit-kit, artemnovitckii/claude-animation-skills, haidrrrry/claude-remotion-skill | MIT or Apache-2.0 | Short audio fades at every cut; contact sheets with the safe area drawn; frame-driven animation rules |
+
+The [editing craft](skills/studio-produce/references/editing-craft.md) notes are adapted from the owner's own `RolandOne/same-day-edit-astra`.
 
 Deliberately **not** adopted: automatic scheduling or posting, downloading media from video sites, voice cloning, installers that modify the system or the user's global Claude configuration, and prompts that ask users for stars or promotion.
 
