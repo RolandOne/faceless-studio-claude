@@ -3,11 +3,12 @@
 ## 1.1.0 - 2026-12-25
 
 ### Added
-- Pilot Mode, also called Auto Mode: `studio.py pilot` and a guide for ten videos from one idea. The owner still publishes.
+- Pilot Mode, also called Auto Mode: `studio.py pilot` and a guide for ten videos from one idea. The owner approves every release.
 - Spoken script review with `narration.py`, an editorial guide, and optional story cues in `edit.json`.
 - `astra.py`: GPT-6.3 Astra watches and listens through the owner's Codex sign-in and lists timing fixes. Needs a recorded `astra` decision. It never changes the edit.
 - `verify.py qa judge --heard-by astra --review FILE`, accepted only for the exact master and only when sound was read.
 - `studio.py adopt` and `track`, to open channels made with the earlier studio tool.
+- Uploads the owner approves: `approve --upload studio`, `upload` and `record ... not-found`. The default approval still leaves the upload to the owner.
 - Saves and shares in `metric` and `report`, with rates per 1,000 views.
 - Editing craft notes for different kinds of video.
 - The guard hook also protects `pilot.json` and Astra reports.

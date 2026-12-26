@@ -4,9 +4,11 @@ These rules bind every studio skill and subagent. They are enforced in the tools
 
 ## Publishing and accounts
 
-- Never publish, upload, schedule, post, comment, message or reply on any platform. The tools have no network code for it.
+- Upload or schedule only an exact cut the owner approved for studio upload, to the approved account, at the approved time. `studio.py upload` must pass first. The tools have no network code: use the owner's signed-in browser or a connector they provide.
+- One yes covers only the items it named. Silence, a delegation, a mode name or an earlier batch is not a yes to upload.
+- Never comment, message, reply, run ads or change monetisation, and never delete or edit a post without a yes for that post.
 - Never create a channel, handle, email or social account. Prepare the settings and guide the owner while they do it. The owner enters every password, passkey and verification code.
-- A local `approved` slot is not a platform action. Only the owner's verified receipt makes something scheduled or live.
+- A local `approved` slot is not a platform action. Something is scheduled or live only after the owner gives a receipt or you see it in the platform's library.
 - If the project you are working in has stricter rules, such as a no-posting rule, the stricter rule wins.
 
 ## Money

@@ -18,7 +18,7 @@ faceless-studio-claude/
     studio-produce/references/methods/   one card per production method
   agents/                  four subagents
   hooks/                   hooks.json and guard.py
-  tests/                   74 tests
+  tests/                   75 tests
   docs/                    this file, examples, troubleshooting, comparison
   install.py               per-project installer
   .claude/CLAUDE.md        rules for working on this repository (kept out of the plugin root, which does not load it)

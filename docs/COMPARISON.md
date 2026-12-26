@@ -10,7 +10,7 @@ Source: `RolandOne/faceless-studio` at commit `658801b`. Version 1.1.0 also brin
 | Subagents | 0 | 4 |
 | Hooks | 0 | 1 |
 | Python tools | 4 (`studio.py`, `compose.py`, `edit.py`, `narration.py`) | 14 |
-| Tests | 20 | 74 |
+| Tests | 20 | 75 |
 | Packaging | Links into `.agents/skills` | Plugin and marketplace, plus per-project installer |
 | Invocation | `$faceless-studio` | `/faceless-studio` (project) or `/faceless-studio:faceless-studio` (plugin) |
 | Workflow | Research → design → produce → release → review | Nine stages from a blank profile, each with a recorded decision |
@@ -39,7 +39,8 @@ Source: `RolandOne/faceless-studio` at commit `658801b`. Version 1.1.0 also brin
 | Spending | Advice | `cost` refuses beyond an approved limit | Enforced |
 | Rights | Fields in `edit.json` | Per-episode ledger with hashes; delivery blocked while unresolved | One source of truth |
 | Workspace safety | Any folder | Marker file; other folders refused; studio channels adopted after a preview | Cannot take over a live production folder by accident |
-| Uploads and channel setup | Allowed when the owner authorises them | Done by the owner by hand | A tool that cannot publish cannot publish by mistake |
+| Uploads | Allowed when the owner authorises them | Allowed per exact cut with `--upload studio`; one attempt until the platform is checked | Prevents wrong-account and double posts |
+| Account creation | Allowed when the owner authorises it | Done by the owner with a guide | Credentials stay with the owner |
 | Listening | Astra runs the session and can listen | Astra is asked for timing notes; Claude edits | Claude cannot hear |
 | Image mockups | A specific image tool named | Local HTML rendering first, any authorised generator second, honest prompt-only fallback | No assumed tool |
 | Captions | SRT only | SRT, VTT, ASS, burned-in with three fallbacks | Burned captions were a gap |

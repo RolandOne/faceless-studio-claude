@@ -62,6 +62,8 @@ With the project install, commands are `/faceless-studio`, `/studio-script` and 
 
 > /studio-release I approve `sea-salt-v1` for Friday 18:00. Record it. I will upload it myself and give you the link.
 
+> /studio-release I approve these three cuts for the dates and account shown. You may upload and schedule them.
+
 > /studio-review Here are this week's numbers for `tide-lab`. Compare at matched ages and propose one experiment.
 
 > /studio-review How much disk space are my episodes using? Preview what cleanup would remove; do not delete anything yet.

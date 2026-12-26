@@ -153,6 +153,33 @@ class Studio(unittest.TestCase):
         self.cmd("stage","alpha",DAY,"one")
         self.cmd("preflight","alpha",DAY,"second","acct-b",fail=True)
 
+    def test_studio_upload_needs_its_own_yes_and_runs_once(self):
+        self.configure()
+        up=("upload","alpha",DAY,"first","acct-a")
+        self.cmd(*up,fail=True)
+        self.approve()
+        self.cmd(*up,fail=True)  # an ordinary approval leaves the upload to the owner
+        self.assertEqual(self.cmd("status")["calendar"][0]["posts"],{})
+        slots=json.loads((self.ch/"calendar.json").read_text())
+        self.cmd("approve","alpha",DAY,slots[DAY]["package"]["fingerprint"],"fixture","--upload","studio")
+        self.cmd("upload","alpha",DAY,"first","acct-b",fail=True)
+        original=self.master.read_bytes()
+        self.master.write_bytes(b"changed after the yes")
+        self.cmd(*up,fail=True)
+        self.master.write_bytes(original)
+        self.cmd("record","alpha",DAY,"first","not-found","library",fail=True)
+        self.assertEqual(self.cmd(*up)["state"],"upload started")
+        self.cmd(*up,fail=True)  # a timeout cannot become a second post
+        self.cmd("preflight","alpha",DAY,"first","acct-a",fail=True)
+        self.cmd("record","alpha",DAY,"first","not-found","library checked")
+        self.cmd(*up)
+        self.cmd("record","alpha",DAY,"first","scheduled","receipt")
+        self.cmd(*up,fail=True)
+        self.cmd("upload","alpha",DAY,"second","acct-b")
+        self.assertEqual(sorted(self.cmd("withdraw","alpha",DAY)["reconcile_externally"]),["first","second"])
+        self.cmd("record","alpha",DAY,"second","not-found","library checked")
+        self.cmd("upload","alpha",DAY,"second","acct-b",fail=True)
+
     def test_saves_and_shares(self):
         self.configure()
         self.approve()

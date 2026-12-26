@@ -2,7 +2,7 @@
 
 A Claude Code skill suite for starting and running faceless video channels. It takes an owner from a blank profile through niche research, strategy, creative direction, branding and a reviewed pilot MP4, then plans the launch and manages the channel. It handles many channels and keeps each one separate.
 
-The owner decides the niche, look, voice, method, every cost and every release. The studio researches, builds, verifies and stops at each milestone for an answer. It never publishes, uploads or creates accounts.
+The owner decides the niche, look, voice, method, every cost and every release. The studio researches, builds, verifies and stops at each milestone for an answer. It uploads only an exact cut you approved for that, and never creates accounts.
 
 ## What is inside
 
@@ -13,7 +13,7 @@ The owner decides the niche, look, voice, method, every cost and every release. 
 | Guard hook | 1 | `hooks/` |
 | Python tools | 14, standard library plus ffmpeg | `skills/faceless-studio/scripts/` |
 | Production method cards | 13 | `skills/studio-produce/references/methods/` |
-| Tests | 74 | `tests/` |
+| Tests | 75 | `tests/` |
 
 ## Requirements
 
@@ -67,7 +67,7 @@ More prompts for every stage: [docs/EXAMPLES.md](docs/EXAMPLES.md).
 
 > /faceless-studio Use Auto Mode. My idea is a series about how everyday machines fail. Make ten Shorts and bring me the launch plan.
 
-[Pilot Mode](skills/faceless-studio/references/pilot.md) turns one idea into ten checked videos and one launch package. You publish. The studio then compares results at 24 hours and seven days and recommends continue, revise or stop.
+[Pilot Mode](skills/faceless-studio/references/pilot.md) turns one idea into ten checked videos and one launch package. You approve what goes out. The studio then compares results at 24 hours and seven days and recommends continue, revise or stop.
 
 ## Channels made with the earlier studio
 
@@ -123,7 +123,8 @@ All tools print JSON and refuse to overwrite a file. All run offline except `ast
 
 ## Safety
 
-- No publishing, uploading, scheduling or account creation. The owner does those by hand.
+- No upload without your yes for the exact cut, account and time. The ledger allows one attempt, so a timeout cannot become a double post.
+- No account creation, comments, messages or ads. The tools contain no platform code; uploads go through your signed-in browser or a connector you provide.
 - No paid step without a recorded spending limit.
 - Approvals are bound to the exact files shown. A changed file voids the approval.
 - Channels never share creative choices.

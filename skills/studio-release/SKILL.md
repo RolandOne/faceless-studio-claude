@@ -1,7 +1,7 @@
 ---
 name: studio-release
-description: Plan a faceless channel's launch and releases with a 30-day content calendar, publishing schedule, production workflow, backlog and measurement plan, prepare channel settings and a setup guide the owner follows, and keep a local ledger of exact-cut approvals and owner-reported receipts.
-when_to_use: Use for launch planning, content calendars, publishing schedules, channel setup guidance, release metadata, recording an approval for an exact cut, or reconciling what the owner scheduled or published.
+description: Plan a faceless channel's launch and releases with a 30-day content calendar, publishing schedule, production workflow, backlog and measurement plan, prepare channel settings and a setup guide the owner follows, keep a ledger of exact-cut approvals and receipts, and upload or schedule the cuts the owner approved for it.
+when_to_use: Use for launch planning, content calendars, publishing schedules, channel setup guidance, release metadata, recording an approval for an exact cut, uploading or scheduling an approved cut, or reconciling what the owner scheduled or published.
 argument-hint: "[channel-slug]"
 ---
 
@@ -9,7 +9,7 @@ argument-hint: "[channel-slug]"
 
 Shared rules and commands: [rules](../faceless-studio/references/rules.md), [operations](../faceless-studio/references/operations.md). `S` is `python3 "${CLAUDE_SKILL_DIR}/../faceless-studio/scripts/studio.py" --root "$DATA"`.
 
-**This skill never uploads, schedules, posts or creates an account.** The owner performs every platform action. You prepare, guide and record. If the surrounding project forbids posting, that rule stands even when asked here; say so.
+**The owner decides every release.** You may upload or schedule only a cut they approved for studio upload. They create accounts and type every credential. If the surrounding project forbids posting, that rule stands even when asked here; say so.
 
 ## Stage 7: launch plan
 
@@ -39,9 +39,10 @@ When the owner wants a specific cut released:
 
 1. Write `release.json` in the episode with per-destination `account_id`, `title`, `caption`, `visibility`, plus disclosures, audience and credits. Copy `quality-report.md` conclusions into `review.md`.
 2. `S stage CHANNEL DAY EPISODE` binds the master, metadata, style, accounts and time into a fingerprint.
-3. Show the owner the cut, the exact metadata, destinations, date and time with timezone, and any open quality items. Only after their yes: `S approve CHANNEL DAY FINGERPRINT "evidence"`.
-4. Before the owner uploads, `S preflight CHANNEL DAY PLATFORM ACCOUNT_ID` confirms nothing changed since approval.
-5. The owner uploads or schedules in the platform's own interface. When they give you the receipt or public URL, record it: `S record CHANNEL DAY PLATFORM scheduled|live EVIDENCE`. Never record a platform state you have not been shown.
-6. `S withdraw CHANNEL DAY` blocks a cut locally at once. Removal from a platform is the owner's action; record `removed` when they confirm it. A replacement is a new episode version with a new approval.
+3. Show the owner the cut, the exact metadata, destinations, date and time with timezone, and any open quality items. Ask for the release and who uploads. Only after their yes: `S approve CHANNEL DAY FINGERPRINT "evidence"`, adding `--upload studio` only if they said you may upload it. One answer can cover a batch when every item was listed.
+4. **Owner uploads:** run `S preflight CHANNEL DAY PLATFORM ACCOUNT_ID` first. When they give you the receipt or public URL, record it as below.
+5. **Studio uploads:** follow the [upload steps](references/upload.md).
+6. `S record CHANNEL DAY PLATFORM scheduled|live EVIDENCE` only for a state you were shown or saw in the platform's library.
+7. `S withdraw CHANNEL DAY` blocks a cut locally at once. It does not touch the platform. Cancel or remove a post there only with the owner's yes for that post, check that it is gone, then record `removed`. A replacement is a new episode version with a new approval.
 
-Report planned, approved, owner-confirmed scheduled, live and unresolved items separately.
+Report planned, approved, confirmed scheduled, live and unresolved items separately.

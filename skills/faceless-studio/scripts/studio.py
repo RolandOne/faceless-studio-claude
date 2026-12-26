@@ -524,11 +524,13 @@ def run(root, a):
         slot.pop("approval",None)
         result=pack
     elif op=="approve":
-        checked(ch,job,slot,False)
+        # A second answer on the same unchanged cut may change who uploads, before anything has been sent.
+        again=slot["state"]=="approved" and not slot["posts"]
+        checked(ch,job,slot,again)
         require(a.fingerprint==slot["package"]["fingerprint"] and a.evidence.strip(),"Approval mismatch")
         require(dt.datetime.fromisoformat(slot["at"])>now, "Slot expired")
-        slot.update(state="approved",approval=dict(when=stamp,evidence=a.evidence))
-        result="Approval recorded locally"
+        slot.update(state="approved",approval=dict(when=stamp,evidence=a.evidence,upload=a.upload))
+        result=f"Approval recorded locally. Upload by {a.upload}."
     elif op=="withdraw":
         require(slot["state"] in ("approved","review"),"Nothing to withdraw")
         slot["state"]="withdrawn"
@@ -542,24 +544,36 @@ def run(root, a):
         platform=slug(a.platform)
         require(platform in slot["package"]["accounts"], "Destination outside approved package")
         previous=slot["posts"].get(platform,{}).get("state")
-        if op=="preflight":
+        if op in ("preflight","upload"):
             checked(ch,job,slot)
             require(dt.datetime.fromisoformat(slot["at"])>now, "No automatic backfill")
+            require(previous!="uploading","An upload was already started. Look for it on the platform, then record what is there.")
             require(not previous, "Receipt already exists. Reconcile manually.")
             require(a.account_id==slot["package"]["accounts"][platform],"Active account mismatch")
-            return dict(state="local checks passed",at=slot["at"],account=a.account_id,
+            if op=="upload":
+                require(slot["approval"].get("upload")=="studio",
+                        "The owner has not approved a studio upload for this cut. Ask, then approve again with --upload studio.")
+                slot["posts"][platform]=dict(state="uploading",evidence="started",checked=stamp)
+                slot.setdefault("history",[]).append(dict(time=stamp,operation=op,episode=name,detail=platform))
+                save(calendar,slots)
+            return dict(state="upload started" if op=="upload" else "local checks passed",at=slot["at"],account=a.account_id,
                         master=str(job/"master.mp4"),next="Check native drafts, schedules and posts before uploading")
         if op=="record":
             require(a.evidence.strip(),"Provide receipt or removal evidence")
             if a.state=="removed":
-                require(slot["state"]=="withdrawn" and previous in ("scheduled","live"),"Withdraw before recording removal")
+                require(slot["state"]=="withdrawn" and previous in ("uploading","scheduled","live"),"Withdraw before recording removal")
+            elif a.state=="not-found":
+                require(previous=="uploading","Only an upload that was started can be recorded as not found")
             else:
                 checked(ch,job,slot)
-                require(previous is None or (previous=="scheduled" and a.state=="live"),"Duplicate or invalid transition")
+                require(previous in (None,"uploading") or (previous=="scheduled" and a.state=="live"),"Duplicate or invalid transition")
                 if a.state=="live":
                     require(a.evidence.startswith("https://"),"Provide the verified public URL")
-            slot["posts"][platform]=dict(state=a.state,evidence=a.evidence,checked=stamp)
-            result=slot["posts"][platform]
+            result=dict(state=a.state,evidence=a.evidence,checked=stamp)
+            if a.state=="not-found":
+                del slot["posts"][platform]  # verified absent, so one new attempt is safe
+            else:
+                slot["posts"][platform]=result
         elif op=="metric":
             require(previous=="live","Only measure a confirmed live post")
             require(a.views>=0 and a.hours>0 and math.isfinite(a.hours),"Invalid age or views")
@@ -625,11 +639,13 @@ def main():
     sub("pilot","channel").add_argument("--idea",help="Start a new ten-video pilot. Omit to read progress and metrics.")
     sub("plan","channel","start").add_argument("--days",type=int,default=30)
     sub("stage","channel","day","episode")
-    sub("approve","channel","day","fingerprint","evidence")
+    sub("approve","channel","day","fingerprint","evidence").add_argument(
+        "--upload",choices=["owner","studio"],default="owner",help="Who the owner said may upload this exact cut")
     sub("withdraw","channel","day")
     sub("preflight","channel","day","platform","account_id")
+    sub("upload","channel","day","platform","account_id")
     rec=sub("record","channel","day","platform")
-    rec.add_argument("state",choices=["scheduled","live","removed"])
+    rec.add_argument("state",choices=["scheduled","live","removed","not-found"])
     rec.add_argument("evidence")
     metric=sub("metric","channel","day","platform")
     metric.add_argument("hours",type=float)

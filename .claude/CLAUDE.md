@@ -10,8 +10,8 @@ A Claude Code plugin and project-installable skill suite: 19 skills, 4 subagents
 
 - **No runtime data here.** Channel workspaces, generated media, voices and renders never enter this repository. Tests write to temporary folders inside the checkout, which `.gitignore` covers.
 - **No credentials.** Nothing that looks like a key, token or password in any file.
-- **Media leaves the machine only through `astra.py`**, and only after a recorded `astra` decision.
-- **No network code for platforms.** The tools must never upload, schedule, post or create accounts.
+- **The tools send media only through `astra.py`**, and only after a recorded `astra` decision.
+- **No network code for platforms.** The tools must never contact a platform. An agent may upload a cut in the owner's signed-in browser only after `studio.py upload` passes, which needs an approval with `--upload studio`. Nothing creates accounts.
 - **Channel-neutral.** No niche, palette, voice, method or schedule is a default anywhere. Templates carry placeholders, not a look.
 - **Standard library only** for Python tools, plus `ffmpeg`/`ffprobe` and an optional local Chrome or Blender detected at run time. No `pip`, `npm` or `brew` requirements.
 - **Tools never overwrite** an output file and never take over a folder that already holds other work. `studio.py adopt` is the one exception: only a folder of studio channels, preview first, owner evidence required, marker file only.

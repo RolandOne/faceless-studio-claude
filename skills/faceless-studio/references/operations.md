@@ -95,13 +95,14 @@ S plan CHANNEL DAY --days 30          # adds open slots on the chosen weekdays
 S assign CHANNEL DAY IDEA_NUMBER
 S calendar CHANNEL
 S stage CHANNEL DAY EPISODE           # needs master.mp4, review.md, release.json; returns a fingerprint
-S approve CHANNEL DAY FINGERPRINT EVIDENCE
+S approve CHANNEL DAY FINGERPRINT EVIDENCE [--upload studio]   # studio only if the owner said you may upload it
 S preflight CHANNEL DAY PLATFORM ACCOUNT_ID
-S record CHANNEL DAY PLATFORM scheduled|live|removed EVIDENCE
+S upload CHANNEL DAY PLATFORM ACCOUNT_ID    # run just before a studio upload; allows one attempt, sends nothing
+S record CHANNEL DAY PLATFORM scheduled|live|removed|not-found EVIDENCE
 S withdraw CHANNEL DAY
 S metric CHANNEL DAY PLATFORM AGE_HOURS VIEWS [--viewed PCT --subs N]
 S report CHANNEL                      # matched-age medians per platform
 S cleanup CHANNEL DAY [--apply]       # preview first; removes only known scratch frames
 ```
 
-`release.json` has `destinations` keyed by the platform names in `profile.json`; each needs `account_id`, `title`, `caption` and `visibility`. An optional `cover` names `cover.jpg` or `cover.png`. The owner performs every platform action themselves; these commands only record evidence. `record ... live` needs the verified public URL.
+`release.json` has `destinations` keyed by the platform names in `profile.json`; each needs `account_id`, `title`, `caption` and `visibility`. An optional `cover` names `cover.jpg` or `cover.png`. These commands only check and record; none of them contacts a platform. `upload` refuses unless the approval was given with `--upload studio`, and refuses a second attempt until you record what is on the platform. `not-found` means you looked and the post is not there. `record ... live` needs the verified public URL.

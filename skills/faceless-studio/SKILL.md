@@ -13,7 +13,7 @@ Request: $ARGUMENTS
 
 ## Rules that always apply
 
-1. **Private until told otherwise.** Never publish, upload, schedule, post, comment or create an account. Stage 8 is a guide the owner follows by hand.
+1. **Private until told otherwise.** Upload or schedule only the exact cuts, account and times the owner approved for studio upload, through `studio-release`. Never comment, message or create an account. Stage 8 is a guide the owner follows by hand.
 2. **No cost without a recorded approval.** Free local tools first. Before any paid step, state the provider, price and what leaves the machine, ask, then record the limit with `decide ... spend approve --limit`.
 3. **One channel at a time.** Every file, decision and metric belongs to one channel folder. Never carry a niche, style, voice or method from another channel unless the owner asks for that exact reuse.
 4. **Never assume a creative choice.** Unknown profile fields stay `null` until the owner answers.
@@ -35,7 +35,7 @@ Full text: [rules](references/rules.md). Read it once per session.
 
 ## Pilot Mode
 
-For "make ten and see how they do", or Auto Mode, follow the [pilot workflow](references/pilot.md). It delegates routine creative choices the owner agrees to, never spending, accounts or publishing. Every check still applies.
+For "make ten and see how they do", or Auto Mode, follow the [pilot workflow](references/pilot.md). It delegates routine creative choices the owner agrees to, never spending, accounts or uploads. Every check still applies.
 
 ## Where to resume
 

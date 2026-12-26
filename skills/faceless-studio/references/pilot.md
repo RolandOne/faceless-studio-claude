@@ -1,6 +1,6 @@
 # Pilot Mode
 
-"Auto Mode" means the same thing. The owner gives one idea. The studio makes and checks ten videos, prepares one launch package and, once the owner has published, compares the results. A mode name grants no permission to spend, publish or open an account. A request for one sample video or for advice ends there.
+"Auto Mode" means the same thing. The owner gives one idea. The studio makes and checks ten videos, prepares one launch package and, once the videos are out, compares the results. A mode name grants no permission to spend, publish or open an account. A request for one sample video or for advice ends there.
 
 ## Start or resume
 
@@ -35,7 +35,7 @@ Prepare one review page with the ten playable masters, their quality reports, ti
 
 ## Hand over the launch
 
-Use `studio-release`. The studio does not open the account or upload. The owner does both, with the setup guide and the staged packages. Ask for the brand, the ten cuts, the destination and the dates together, and record each permission separately. Propose one release a day at a stated time and time zone. After each upload the owner gives the link and visibility, and you record the receipt.
+Use `studio-release`. The owner opens the account with the setup guide. Ask who uploads. If the owner says the studio may, one yes can cover all ten, but only for the listed cuts, account, dates and visibility: record each with `approve ... --upload studio`. Ask for the brand, the ten cuts, the destination and the dates together, and record each permission separately. Propose one release a day at a stated time and time zone. After each upload, check the saved time, visibility and link in the platform's library, or ask the owner for them, and record the receipt.
 
 ## Watch and decide
 
