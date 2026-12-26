@@ -25,7 +25,7 @@ Mark each stage with `S progress CHANNEL EPISODE STAGE active` when you begin an
 | facts | `facts.md`: every claim with source, scope, date; checked by `studio-fact-checker` | `studio-script` |
 | script | `script.txt`, three titles, description. **Owner approves → `script`** | `studio-script` |
 | voice | auditions, chosen take, `words.json`. **Owner approves → `voice`** | `studio-voice` |
-| storyboard | `shots.md` and `edit.json`: each beat anchored to a word or frame, with the visible change | this skill, [edit reference](references/edit.md) |
+| storyboard | `shots.md` and `edit.json`: each beat anchored to a word or frame, with the visible change, plus [story cues](references/edit.md#story-cues) for the first clue and each answer | this skill, [edit reference](references/edit.md), [editing craft](references/editing-craft.md) |
 | assets | files in `assets/`, each with a rights record | `studio-asset-sourcing` |
 | visuals | rendered picture without captions | the method's skill, below |
 | edit | assembled cut matching `timeline.json` frame for frame | [edit reference](references/edit.md) |
@@ -50,11 +50,11 @@ A new method needs only a new card in `references/methods/`; nothing else change
 ## Order of work that saves time
 
 1. Lock the voice before picture. The recording is the clock; never stretch it to fit visuals.
-2. Build a cheap animatic first: stills or flat scenes on the real timing with `compose.py`. Fix pacing here.
+2. Build a cheap animatic first: stills or flat scenes on the real timing with `compose.py`. Fix pacing here. If the owner allows it, have Astra watch and listen to this draft, then apply the notes you agree with: [Astra timing](references/astra-timing.md).
 3. Render the opening, the hardest transition and the payoff before the full render.
 4. Render picture without captions, then add captions as a separate pass so a wording fix does not need a re-render.
 5. Record actual time, disk use and any cost (`S cost ...`) in the episode notes.
 
 ## Deliver
 
-Run `studio-quality`. Show the owner the MP4 path, the contact sheet, the quality report with unchecked items named, the rights report, titles, description and cover. Ask for the decision and record `pilot` (or the episode kind) with `--episode EP --file master.mp4`. Approval of a cut does not authorise spending, account setup or publication. Release planning belongs to `studio-release`.
+Run `studio-quality`. Judge opening, pacing and payoff separately with the [editorial check](../faceless-studio/references/editorial.md#check-the-export). Show the owner the MP4 path, the contact sheet, the quality report with unchecked items named, the rights report, titles, description and cover. Ask for the decision and record `pilot` (or the episode kind) with `--episode EP --file master.mp4`. Approval of a cut does not authorise spending, account setup or publication. Release planning belongs to `studio-release`.

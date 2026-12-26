@@ -10,9 +10,11 @@ Slugs are lowercase letters, digits and hyphens. `DAY` is an ISO date. Evidence 
 S init CHANNEL            # blank profile, blank STYLE.md, empty ledgers and folders
 S status                  # every channel: decisions, episode stages, calendar, free disk
 S storage [CHANNEL]       # read-only sizes per episode and scratch folder
+S pilot CHANNEL [--idea TEXT]   # start a ten-video pilot, or read its progress and results
+S adopt [--apply --evidence WHERE]   # preview, then mark, a workspace made by the earlier studio tool
 ```
 
-`init` on a new empty folder marks it as a workspace. Any other folder is refused. Edit `profile.json` with the owner's answers; unknowns stay `null`. Set `timezone` (IANA name), `local_time` (`HH:MM`), `weekdays` (ISO numbers, Monday is 1) and `platforms` (destination key to public account ID) before planning a calendar.
+`init` on a new empty folder marks it as a workspace. Any other folder is refused. `adopt` accepts a folder whose loose contents are only folders and which holds at least one studio channel. It writes the marker and nothing else, and lists what it will leave alone. `status` then shows each older episode under `untracked` until `track` adds its tracker. Edit `profile.json` with the owner's answers; unknowns stay `null`. Set `timezone` (IANA name), `local_time` (`HH:MM`), `weekdays` (ISO numbers, Monday is 1) and `platforms` (destination key to public account ID) before planning a calendar.
 
 ## Decisions and gates
 
@@ -23,12 +25,13 @@ S decide CHANNEL spend approve --question Q --evidence WHERE --limit 20  # spend
 S gate CHANNEL KIND [--episode EP]                                        # exit 0 only if approved and unchanged
 ```
 
-Kinds in use: `discovery`, `niche`, `strategy`, `direction`, `brand`, `script`, `voice`, `storyboard`, `pilot`, `calendar`, `setup`, `spend`, `cleanup`. Any slug works for a new kind. `--file` paths are relative to the episode when `--episode` is given, otherwise to the channel.
+Kinds in use: `discovery`, `niche`, `strategy`, `direction`, `brand`, `script`, `voice`, `storyboard`, `pilot`, `calendar`, `setup`, `spend`, `cleanup`, `astra`. Any slug works for a new kind. `--file` paths are relative to the episode when `--episode` is given, otherwise to the channel.
 
 ## Episodes
 
 ```sh
 S episode CHANNEL NAME [--format short|long|...]   # creates episodes/NAME-v1, then -v2, -v3
+S track CHANNEL EPISODE [--format F]               # add the tracker and rights ledger to an older episode folder
 S progress CHANNEL EPISODE STAGE todo|active|done|blocked [--note TEXT]
 S asset CHANNEL EPISODE assets/file.png --rights original|owned|licensed|permitted|public-domain|unresolved \
     --source URL-or-recipe --evidence WHERE [--creator C --license L --attribution TEXT]
@@ -42,6 +45,7 @@ Stages: brief, facts, script, voice, storyboard, assets, visuals, edit, sound, c
 
 ```sh
 python3 "$T/words.py" lint script.txt --wpm 150 --seconds 30 60
+python3 "$T/narration.py" script.txt [other-episode/script.txt ...]   # repeated openings, endings and clipped runs
 python3 "$T/words.py" convert timings.json > words.json     # whisper.cpp, Whisper, Edge TTS boundaries, SRT, VTT
 python3 "$T/words.py" align script.txt heard.json > words.json   # script spelling on measured times
 python3 "$T/words.py" estimate script.txt voice.wav > words.json # no recogniser: marked estimated
@@ -91,13 +95,14 @@ S plan CHANNEL DAY --days 30          # adds open slots on the chosen weekdays
 S assign CHANNEL DAY IDEA_NUMBER
 S calendar CHANNEL
 S stage CHANNEL DAY EPISODE           # needs master.mp4, review.md, release.json; returns a fingerprint
-S approve CHANNEL DAY FINGERPRINT EVIDENCE
+S approve CHANNEL DAY FINGERPRINT EVIDENCE [--upload studio]   # studio only if the owner said you may upload it
 S preflight CHANNEL DAY PLATFORM ACCOUNT_ID
-S record CHANNEL DAY PLATFORM scheduled|live|removed EVIDENCE
+S upload CHANNEL DAY PLATFORM ACCOUNT_ID    # run just before a studio upload; allows one attempt, sends nothing
+S record CHANNEL DAY PLATFORM scheduled|live|removed|not-found EVIDENCE
 S withdraw CHANNEL DAY
 S metric CHANNEL DAY PLATFORM AGE_HOURS VIEWS [--viewed PCT --subs N]
 S report CHANNEL                      # matched-age medians per platform
 S cleanup CHANNEL DAY [--apply]       # preview first; removes only known scratch frames
 ```
 
-`release.json` has `destinations` keyed by the platform names in `profile.json`; each needs `account_id`, `title`, `caption` and `visibility`. An optional `cover` names `cover.jpg` or `cover.png`. The owner performs every platform action themselves; these commands only record evidence. `record ... live` needs the verified public URL.
+`release.json` has `destinations` keyed by the platform names in `profile.json`; each needs `account_id`, `title`, `caption` and `visibility`. An optional `cover` names `cover.jpg` or `cover.png`. These commands only check and record; none of them contacts a platform. `upload` refuses unless the approval was given with `--upload studio`, and refuses a second attempt until you record what is on the platform. `not-found` means you looked and the post is not there. `record ... live` needs the verified public URL.

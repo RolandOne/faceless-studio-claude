@@ -227,6 +227,17 @@ def qa_init(job, master, spec):
     return write_report(job, data)
 
 
+def astra_heard(job, sha, item, name):
+    """Accept Astra's ears only for this exact file, with sound proven heard and no open sound note."""
+    require(name and (job / name).is_file(), "Point --review at the astra.py report")
+    report = read(job / name)
+    require(report.get("sha256") == sha, "That review is of a different cut")
+    require(report.get("status") == "checked" and report.get("heard") is True, "Astra did not hear this cut")
+    kinds = {"narration": ("voice",), "audio-mix": ("mix", "music", "sound-effect")}[item]
+    found = [n["problem"] for n in report["notes"] if n["kind"] in kinds]
+    require(not found, f"Astra reported: {found[:1]}. Fix it and review the new cut, or ask the owner to listen.")
+
+
 def qa_judge(job, a):
     data = read(qa_path(job))
     require(digest(job / data["master"]) == data["sha256"], "The master changed. Run qa init on the new cut.")
@@ -245,15 +256,18 @@ def qa_judge(job, a):
         if needs == "frames":
             require(frames, "A visual pass needs at least one --frame that the reviewer opened")
         elif needs == "listen":
-            require(a.heard_by in ("owner", "transcript"),
-                    "A listening pass needs --heard-by owner, or --heard-by transcript with a fresh transcript of the mix")
+            require(a.heard_by in ("owner", "transcript", "astra"),
+                    "A listening pass needs --heard-by owner, --heard-by transcript with a fresh transcript of the mix, "
+                    "or --heard-by astra with its review of this cut")
+            if a.heard_by == "astra":
+                astra_heard(job, data["sha256"], a.item, a.review)
             if a.heard_by == "transcript":
                 require(a.transcript and (job / a.transcript).is_file(), "Point --transcript at the fresh transcript file")
         elif needs == "ledger":
             from studio import rights
             require(rights(job)["ok"], "The asset rights ledger still has open entries")
     item.update(status=a.status, evidence=a.evidence, frames=frames, heard_by=a.heard_by,
-                transcript=a.transcript, reviewer=a.reviewer)
+                transcript=a.transcript, review=a.review, reviewer=a.reviewer)
     if a.status == "fix":
         require(a.fix, "Give the fix: which stage to redo and what to change")
         item["fixes"].append(a.fix)
@@ -322,8 +336,9 @@ def main():
     p.add_argument("status", choices=["pass", "fix", "unchecked"])
     p.add_argument("--evidence", required=True)
     p.add_argument("--frame", action="append", default=[], help="review-folder/frame-NN.jpg that was opened")
-    p.add_argument("--heard-by", choices=["owner", "transcript"])
+    p.add_argument("--heard-by", choices=["owner", "transcript", "astra"])
     p.add_argument("--transcript")
+    p.add_argument("--review", help="astra.py report for this exact master, relative to the episode")
     p.add_argument("--fix")
     p.add_argument("--reviewer", default="unnamed")
     q.add_parser("show").add_argument("episode", type=Path)

@@ -16,7 +16,8 @@ Every tool prints `Stopped • reason` and exits non-zero when it refuses someth
 
 | Message | Meaning |
 | --- | --- |
-| `Not a Faceless Studio workspace` | The folder has no `.studio-root` marker. Use a new, empty folder and run `init`. Existing folders with other files are refused on purpose. |
+| `Not a Faceless Studio workspace` | The folder has no `.studio-root` marker. Use a new, empty folder and run `init`. Existing folders with other files are refused on purpose. For channels made with the earlier studio tool, run `adopt`. |
+| `Loose files here` | `adopt` accepts only a folder that holds channel folders. Move the loose files elsewhere or choose the right folder. |
 | `Give --root or set FACELESS_STUDIO_HOME` | No workspace path was given. |
 | `Use a lowercase slug` | Channel and episode names use lowercase letters, digits and hyphens. |
 | `Missing, linked or empty episode file` | The path leaves the episode, is a symlink, or the file is empty. Copy the file into the episode. |
@@ -72,7 +73,8 @@ Every tool prints `Stopped • reason` and exits non-zero when it refuses someth
 | Exit code 3, verdict `incomplete` | Nothing failed, but items are unchecked. This is not a pass. |
 | `A visual pass needs at least one --frame` | Cite a frame from a sheet made from this master. |
 | `Those frames came from a different cut` | Make a new sheet from the current master. |
-| `A listening pass needs --heard-by owner` | An assistant cannot hear. The owner listens, or a recogniser's transcript of the mix is checked against the script. |
+| `A listening pass needs --heard-by owner` | An assistant cannot hear. The owner listens, or a recogniser's transcript of the mix is checked against the script. With the owner's permission, Astra can listen instead. |
+| `astra.py` ends with exit code 3 | Astra did not check the cut. Read `reason`: Codex missing, a usage limit, or no sound read. The sound stays unchecked. |
 | `The master changed. Run qa init on the new cut.` | Old evidence does not carry to a new file. |
 
 ## Disk

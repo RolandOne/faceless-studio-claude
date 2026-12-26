@@ -48,7 +48,7 @@ python3 "$T/verify.py" qa judge "$EP" caption-timing fix --evidence "frame-07 at
 ```
 
 - Visual items need at least one `--frame` from a sheet made from this exact master.
-- `narration` and `audio-mix` need `--heard-by owner`, or `--heard-by transcript --transcript FILE` with a fresh transcript of the mix. Measurements and the waveform picture support the judgement but cannot replace it. If neither is available, leave them `unchecked` and ask the owner to listen.
+- `narration` and `audio-mix` need `--heard-by owner`, or `--heard-by transcript --transcript FILE` with a fresh transcript of the mix, or `--heard-by astra --review astra/final-1.json` with [Astra's review](../studio-produce/references/astra-timing.md) of this exact master. Measurements and the waveform picture support the judgement but cannot replace it. If none is available, leave them `unchecked` and ask the owner to listen.
 - `rights` passes only when the asset ledger is clean.
 - Every `fix` names the stage to redo and the change.
 

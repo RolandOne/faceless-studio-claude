@@ -1,6 +1,6 @@
 ---
 name: faceless-studio
-description: Start, plan and run faceless video channels from a blank profile. Interviews the owner, researches niches, sets strategy, explores creative directions, builds the brand, produces a pilot MP4, plans the launch and manages many isolated channels. Routes each job to the studio specialist skills.
+description: Start, plan and run faceless video channels from a blank profile. Interviews the owner, researches niches, sets strategy, explores creative directions, builds the brand, produces a pilot MP4, plans the launch and manages many isolated channels. Pilot Mode (Auto Mode) turns one idea into ten checked videos. Routes each job to the specialists.
 when_to_use: Use when the owner wants to start a faceless YouTube or Shorts channel, find a niche, continue a channel, check what is waiting on them, or asks for /faceless-studio. Use the specialist studio skills directly for a single job such as a script, a voice audition or a quality review.
 argument-hint: "[channel-slug] [what to do]"
 ---
@@ -13,7 +13,7 @@ Request: $ARGUMENTS
 
 ## Rules that always apply
 
-1. **Private until told otherwise.** Never publish, upload, schedule, post, comment or create an account. Stage 8 is a guide the owner follows by hand.
+1. **Private until told otherwise.** Upload or schedule only the exact cuts, account and times the owner approved for studio upload, through `studio-release`. Never comment, message or create an account. Stage 8 is a guide the owner follows by hand.
 2. **No cost without a recorded approval.** Free local tools first. Before any paid step, state the provider, price and what leaves the machine, ask, then record the limit with `decide ... spend approve --limit`.
 3. **One channel at a time.** Every file, decision and metric belongs to one channel folder. Never carry a niche, style, voice or method from another channel unless the owner asks for that exact reuse.
 4. **Never assume a creative choice.** Unknown profile fields stay `null` until the owner answers.
@@ -22,15 +22,20 @@ Request: $ARGUMENTS
 7. **Leave other work alone.** Do not stop builds, edit other sessions' folders, install anything globally or adopt a folder that already holds work.
 8. **No secrets in files.** No passwords, keys or tokens in the workspace, the ledger or the chat.
 
-Full text and reasons: [rules](references/rules.md). Read it once at the start of a session.
+Full text: [rules](references/rules.md). Read it once per session.
 
 ## Set up
 
-- Tools live in `${CLAUDE_SKILL_DIR}/scripts`. In the examples `S` is `python3 "${CLAUDE_SKILL_DIR}/scripts/studio.py"`.
+- Tools live in `${CLAUDE_SKILL_DIR}/scripts`. If that name is not filled in, it means this skill's own folder. In the examples `S` is `python3 "${CLAUDE_SKILL_DIR}/scripts/studio.py"`.
 - The workspace is the owner's private folder outside every repository. Use `$FACELESS_STUDIO_HOME` if set. Otherwise ask where to keep it and suggest a new folder such as `~/FacelessStudio`. The tools refuse any folder that already contains other work.
+- `S adopt` previews a workspace made by the earlier studio tool, and `--apply` marks it after the owner agrees.
 - First run in a session: `python3 "${CLAUDE_SKILL_DIR}/scripts/doctor.py"` to learn which renderers, voices and caption methods this machine has. Offer only methods that are available, or name the missing tool and its fallback.
 - Never ask the owner to install anything as a condition of starting. Stages 1 to 3 need no outside program. Only if `ffmpeg` is missing when a stage needs video, say so, give the one install command for their system and wait for their answer. Chrome, Blender, recognisers and other engines are optional: use the fallback and say which one you used.
 - `S --root "$DATA" status` shows every channel, its open decisions, episode stages, calendar and free disk space.
+
+## Pilot Mode
+
+For "make ten and see how they do", or Auto Mode, follow the [pilot workflow](references/pilot.md). It delegates routine creative choices the owner agrees to, never spending, accounts or uploads. Every check still applies.
 
 ## Where to resume
 
@@ -71,7 +76,7 @@ S --root "$DATA" decide CHANNEL KIND approve|revise|reject \
 S --root "$DATA" gate CHANNEL KIND [--episode EP]
 ```
 
-A decision is bound to the files shown. If a file changes, the gate fails and you ask again. The owner can hand over a class of decision with `decide CHANNEL KIND delegate` and take it back with `revoke`. Commands for episodes, rights, costs, calendar, release and cleanup are in [operations](references/operations.md). Folder contracts are in [data layout](references/data-layout.md).
+A decision is bound to the files shown. If a file changes, the gate fails and you ask again. The owner can hand over a class of decision with `decide CHANNEL KIND delegate` and take it back with `revoke`. Commands for episodes, rights, costs, calendar, release and cleanup are in [operations](references/operations.md). Folder contracts are in [data layout](references/data-layout.md). Carry the viewer question, opening and proof between stages with the [editorial guide](references/editorial.md).
 
 ## Portfolio
 

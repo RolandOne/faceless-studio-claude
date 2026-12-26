@@ -1,6 +1,6 @@
 # Comparison with the Codex version
 
-Source: `RolandOne/faceless-studio` at commit `658801b`. That repository is unchanged; this one is a separate project with its own history.
+Source: `RolandOne/faceless-studio` at commit `658801b`. Version 1.1.0 also brings over the later Codex work: Pilot Mode, spoken script review, the editorial guide, story cues, and saves and shares.
 
 ## At a glance
 
@@ -9,8 +9,8 @@ Source: `RolandOne/faceless-studio` at commit `658801b`. That repository is unch
 | Skills | 6 | 19 |
 | Subagents | 0 | 4 |
 | Hooks | 0 | 1 |
-| Python tools | 3 (`studio.py`, `compose.py`, `edit.py`) | 12 |
-| Tests | 11 | 54 |
+| Python tools | 4 (`studio.py`, `compose.py`, `edit.py`, `narration.py`) | 14 |
+| Tests | 20 | 75 |
 | Packaging | Links into `.agents/skills` | Plugin and marketplace, plus per-project installer |
 | Invocation | `$faceless-studio` | `/faceless-studio` (project) or `/faceless-studio:faceless-studio` (plugin) |
 | Workflow | Research → design → produce → release → review | Nine stages from a blank profile, each with a recorded decision |
@@ -22,7 +22,7 @@ Source: `RolandOne/faceless-studio` at commit `658801b`. That repository is unch
 - `edit.py` word and frame cues, SRT export and render-versus-plan check.
 - `compose.py` stills assembly.
 - The blank profile and style brief, and the rule that nothing is chosen for the owner.
-- All 11 original tests, which pass unchanged against the extended tools.
+- All 20 of its tests, which pass unchanged against the extended tools.
 
 ## What changed, and why
 
@@ -38,7 +38,10 @@ Source: `RolandOne/faceless-studio` at commit `658801b`. That repository is unch
 | Quality report | Free-form `review.md` | `qa.json` ledger; visual and listening items cannot pass without evidence | "Never claim a pass from metadata" is now enforced |
 | Spending | Advice | `cost` refuses beyond an approved limit | Enforced |
 | Rights | Fields in `edit.json` | Per-episode ledger with hashes; delivery blocked while unresolved | One source of truth |
-| Workspace safety | Any folder | Marker file; existing folders refused | Cannot adopt a live production folder by accident |
+| Workspace safety | Any folder | Marker file; other folders refused; studio channels adopted after a preview | Cannot take over a live production folder by accident |
+| Uploads | Allowed when the owner authorises them | Allowed per exact cut with `--upload studio`; one attempt until the platform is checked | Prevents wrong-account and double posts |
+| Account creation | Allowed when the owner authorises it | Done by the owner with a guide | Credentials stay with the owner |
+| Listening | Astra runs the session and can listen | Astra is asked for timing notes; Claude edits | Claude cannot hear |
 | Image mockups | A specific image tool named | Local HTML rendering first, any authorised generator second, honest prompt-only fallback | No assumed tool |
 | Captions | SRT only | SRT, VTT, ASS, burned-in with three fallbacks | Burned captions were a gap |
 | Motion rendering | Left to other tools | Bundled deterministic HTML renderer with no Node | A free local path for motion graphics |
@@ -50,7 +53,7 @@ Source: `RolandOne/faceless-studio` at commit `658801b`. That repository is unch
 
 ## Behaviour differences to know
 
-- `studio.py init` now refuses a folder that already holds other files, and other commands refuse a folder without the marker. A workspace created by the Codex tool has no marker, so this tool will not operate on it. That is deliberate: the two suites do not share live data.
+- `studio.py init` now refuses a folder that already holds other files, and other commands refuse a folder without the marker. A workspace created by the Codex tool has no marker, so this tool will not operate on it until `adopt` marks it. The marker does not affect the Codex tool. Do not run both on the same channel at the same time.
 - `init` creates more folders and two more ledgers per channel.
 - `--root` may be omitted when `FACELESS_STUDIO_HOME` is set.
 - `compose.py` accepts `clip` shots and `motion` on stills. Timelines that worked before still work.

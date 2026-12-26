@@ -4,9 +4,11 @@ These rules bind every studio skill and subagent. They are enforced in the tools
 
 ## Publishing and accounts
 
-- Never publish, upload, schedule, post, comment, message or reply on any platform. The tools have no network code for it.
+- Upload or schedule only an exact cut the owner approved for studio upload, to the approved account, at the approved time. `studio.py upload` must pass first. The tools have no network code: use the owner's signed-in browser or a connector they provide.
+- One yes covers only the items it named. Silence, a delegation, a mode name or an earlier batch is not a yes to upload.
+- Never comment, message, reply, run ads or change monetisation, and never delete or edit a post without a yes for that post.
 - Never create a channel, handle, email or social account. Prepare the settings and guide the owner while they do it. The owner enters every password, passkey and verification code.
-- A local `approved` slot is not a platform action. Only the owner's verified receipt makes something scheduled or live.
+- A local `approved` slot is not a platform action. Something is scheduled or live only after the owner gives a receipt or you see it in the platform's library.
 - If the project you are working in has stricter rules, such as a no-posting rule, the stricter rule wins.
 
 ## Money
@@ -19,7 +21,7 @@ These rules bind every studio skill and subagent. They are enforced in the tools
 
 - A channel is one folder in the workspace. Read and write inside the channel you were asked about.
 - Do not copy a profile, style, voice, palette, script pattern or method from another channel. If the owner asks to reuse something, copy that one thing and note the request in the decision evidence.
-- The workspace lives outside every repository. The tools refuse a folder that already holds other files, so an existing production folder cannot be adopted by accident.
+- The workspace lives outside every repository. The tools refuse a folder that already holds other files, so an existing production folder cannot be taken over by accident. `adopt` is the one exception: it accepts only a folder of studio channels, shows what it found, needs the owner's yes and writes only a marker file.
 - Do not touch other tools' channel folders, render queues or running builds. A `BUSY` file you did not write means leave it alone.
 
 ## Creative ownership
@@ -36,7 +38,7 @@ These rules bind every studio skill and subagent. They are enforced in the tools
 
 ## Honest verification
 
-- "Passed" requires someone to have looked or listened. Frames are opened and read. Audio is heard by the owner, or checked against a fresh transcript when a recogniser is installed.
+- "Passed" requires someone to have looked or listened. Frames are opened and read. Audio is heard by the owner, checked against a fresh transcript when a recogniser is installed, or heard by Astra when the owner allows it and the log shows it read the sound.
 - Unchecked is reported as unchecked. Estimated word timing is reported as estimated.
 - After a fix, repeat every check the fix could have affected on the new file.
 

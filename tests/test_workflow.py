@@ -51,6 +51,42 @@ class Workflow(Case):
         self.assertEqual(status["calendar"], [])
         self.assertEqual(oct(self.ch.stat().st_mode & 0o777), "0o700")
 
+    def test_adopt_marks_an_earlier_studio_workspace_and_nothing_else(self):
+        (self.data / ".studio-root").unlink()
+        (self.data / "brand-only").mkdir()
+        old = self.ch / "episodes/first-v1"
+        old.mkdir()
+        (old / "master.mp4").write_bytes(b"earlier cut")
+        self.assertIn("run adopt", self.s("status", fail=True))
+        before = tree(self.data)
+        plan = self.s("adopt")
+        self.assertEqual((plan["applied"], plan["channels"], plan["left_alone"]), (False, ["alpha"], ["brand-only"]))
+        self.s("adopt", "--apply", fail=True)  # needs the owner's yes
+        self.assertEqual(tree(self.data), before)
+        self.s("adopt", "--apply", "--evidence", "chat")
+        after = tree(self.data)
+        after.pop(".studio-root")
+        self.assertEqual(after, before)
+        self.assertEqual(self.s("status")["channels"][0]["untracked"], ["first-v1"])
+        self.s("progress", "alpha", "first-v1", "brief", "done", fail=True)
+        self.assertIn("state.json", self.s("track", "alpha", "first-v1", "--format", "short")["added"])
+        self.s("progress", "alpha", "first-v1", "brief", "done")
+        self.s("track", "alpha", "first-v1", fail=True)
+        self.assertEqual((old / "master.mp4").read_bytes(), b"earlier cut")
+
+    def test_adopt_refuses_other_folders(self):
+        other = self.base / "other"
+        (other / "project").mkdir(parents=True)
+        self.assertIn("No studio channels", self.s("adopt", root=other, fail=True))
+        (self.data / ".studio-root").unlink()
+        (self.data / "notes.txt").write_text("someone's work")
+        self.assertIn("Loose files", self.s("adopt", root=self.data, fail=True))
+
+    def test_new_pilot_episodes_are_ready_to_track(self):
+        self.s("pilot", "tenner", "--idea", "Ten test questions")
+        self.s("progress", "tenner", "ep01-v1", "brief", "done")
+        self.s("pilot", "tenner", "--idea", "Again", fail=True)
+
     def test_workspace_never_adopts_existing_folders(self):
         other = self.base / "existing"
         other.mkdir()

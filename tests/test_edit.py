@@ -68,6 +68,36 @@ class Edit(unittest.TestCase):
         self.words[2]["start"] = 0.4
         self.assertIn("word 3", self.run_edit(fail=True))
 
+    def test_story_retimes_with_words(self):
+        self.assertNotIn("story", json.loads(self.run_edit()))
+        self.data["story"] = dict(opening_frames=9, first_value=dict(at="word:2", visual="Trace"),
+                                  promises=[dict(question="Where?", open=0, close="word:3", evidence="Map")])
+        story = json.loads(self.run_edit())["story"]
+        self.assertEqual(story["first_value"]["at"], 8)
+        self.assertEqual(story["promises"][0]["close"], 17)
+        self.words[2]["start"] = 0.65
+        self.assertEqual(json.loads(self.run_edit())["story"]["promises"][0]["close"], 20)
+        self.words[1]["start"] = 0.30
+        self.assertIn("misses opening", self.run_edit(fail=True))
+
+    def test_story_in_continuous_silent_shot(self):
+        main = dict(question="Which path?", open=0, close=29, evidence="Trace B lights up")
+        extra = dict(question="Where?", open=7, close=7, evidence="Pin appears")
+        story = dict(opening_frames=5, first_value=dict(at=4, visual="Two paths diverge"),
+                     promises=[main, extra])
+        self.data = dict(width=64, height=96, fps=30, frames=30, story=story,
+                         shots=[dict(at=0, visual="Follow the trace")])
+        self.assertEqual(json.loads(self.run_edit())["story"], story)
+        for field, bad in [("opening_frames", True), ("opening_frames", 31), ("promises", []),
+                           ("first_value", dict(at=0, visual=" ")), ("promises", [dict(main, open=5)]),
+                           ("promises", [main, dict(extra, close=6)]), ("promises", [dict(main, close=30)]),
+                           ("promises", [dict(main, close="word:1")]), ("promises", [dict(main, evidence="")]),
+                           ("promises", [dict(main, close=None)])]:
+            self.data["story"] = dict(story, **{field: bad})
+            self.save()
+            with self.subTest(field=field, bad=bad), self.assertRaises(ValueError):
+                edit.compile_edit(self.spec)
+
     def test_rights_and_isolation(self):
         self.data["assets"]["a.png"]["rights"] = "pending"
         self.assertIn("rights", self.run_edit(fail=True))

@@ -9,7 +9,7 @@ from pathlib import Path
 import sys
 
 LEDGERS = {"decisions.json", "calendar.json", "costs.json", "backlog.json", "assets.json",
-           "state.json", "qa.json", "clips.json", ".studio-root"}
+           "state.json", "qa.json", "clips.json", ".studio-root", "pilot.json"}
 
 
 def in_workspace(path):
@@ -26,12 +26,13 @@ def main():
         if not path.is_absolute():
             path = Path(event.get("cwd") or ".") / path
         path = path.resolve()
-        if path.name in LEDGERS and (in_workspace(path) or path.name == ".studio-root"):
+        report = path.parent.name == "astra" and path.suffix == ".json"
+        if (path.name in LEDGERS or report) and (in_workspace(path) or path.name == ".studio-root"):
             if path.name == ".studio-root" and not path.exists() and not in_workspace(path):
                 reason = "Create a workspace with studio.py init, not by writing the marker file."
             else:
                 reason = (f"{path.name} is a Faceless Studio ledger. Record this with the studio tools "
-                          "(studio.py decide, asset, cost, progress, record; verify.py qa judge) so the "
+                          "(studio.py decide, asset, cost, progress, record; verify.py qa judge, astra.py) so the "
                           "owner's decisions stay verifiable.")
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
                                                      "permissionDecision": "deny",

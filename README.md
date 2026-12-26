@@ -2,7 +2,7 @@
 
 A Claude Code skill suite for starting and running faceless video channels. It takes an owner from a blank profile through niche research, strategy, creative direction, branding and a reviewed pilot MP4, then plans the launch and manages the channel. It handles many channels and keeps each one separate.
 
-The owner decides the niche, look, voice, method, every cost and every release. The studio researches, builds, verifies and stops at each milestone for an answer. It never publishes, uploads or creates accounts.
+The owner decides the niche, look, voice, method, every cost and every release. The studio researches, builds, verifies and stops at each milestone for an answer. It uploads only an exact cut you approved for that, and never creates accounts.
 
 ## What is inside
 
@@ -11,9 +11,9 @@ The owner decides the niche, look, voice, method, every cost and every release. 
 | Skills | 19 (6 core, 13 specialist) | `skills/` |
 | Subagents | 4 | `agents/` |
 | Guard hook | 1 | `hooks/` |
-| Python tools | 12, standard library plus ffmpeg | `skills/faceless-studio/scripts/` |
+| Python tools | 14, standard library plus ffmpeg | `skills/faceless-studio/scripts/` |
 | Production method cards | 13 | `skills/studio-produce/references/methods/` |
-| Tests | 54 | `tests/` |
+| Tests | 75 | `tests/` |
 
 ## Requirements
 
@@ -22,6 +22,7 @@ Claude Code, and nothing else to set up for planning. The suite is Claude Code n
 - Stages 1 to 3 (discovery, niche research, strategy) need only Claude Code and the `python3` that ships with macOS developer tools or any Linux.
 - Making video needs `ffmpeg` and `ffprobe` on the PATH. This is the one outside program the studio cannot work around. If it is missing, the studio says so and asks before anything is installed.
 - Google Chrome or Chromium, if present, is used for mockups, HTML animation and burned-in captions. Without it the studio falls back to stills and a switchable subtitle track.
+- Codex with its video tool, if present, lets GPT-6.3 Astra watch and listen to a cut and list timing fixes. It uploads that cut to OpenAI, so it runs only after you agree.
 - Everything else is optional and never required: Blender, a speech recogniser, other voice engines, Node. The studio detects what the machine has and only offers methods that work on it.
 
 ## Install
@@ -62,6 +63,20 @@ The studio checks the machine, asks where to keep your channel data (it suggests
 
 More prompts for every stage: [docs/EXAMPLES.md](docs/EXAMPLES.md).
 
+## Pilot Mode
+
+> /faceless-studio Use Auto Mode. My idea is a series about how everyday machines fail. Make ten Shorts and bring me the launch plan.
+
+[Pilot Mode](skills/faceless-studio/references/pilot.md) turns one idea into ten checked videos and one launch package. You approve what goes out. The studio then compares results at 24 hours and seven days and recommends continue, revise or stop.
+
+## Channels made with the earlier studio
+
+```sh
+python3 skills/faceless-studio/scripts/studio.py --root /path/to/workspace adopt
+```
+
+This previews what it found. Add `--apply --evidence "where you agreed"` to mark the folder as a workspace. It writes one marker file and changes nothing else. `track CHANNEL EPISODE` then adds the stage tracker to an episode you want to continue.
+
 ## The workflow
 
 | Stage | What you get | You decide |
@@ -88,13 +103,15 @@ How they fit together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Tools
 
-All tools print JSON, run offline and refuse to overwrite a file. Full command list: [operations guide](skills/faceless-studio/references/operations.md).
+All tools print JSON and refuse to overwrite a file. All run offline except `astra.py`. Full command list: [operations guide](skills/faceless-studio/references/operations.md).
 
 | Tool | Does |
 | --- | --- |
 | `studio.py` | Channels, episodes and versions, decisions and gates, rights, costs, backlog, calendar, release ledger, analytics, cleanup |
 | `words.py` | Word-level timing from recognisers, voice engines or an estimate; phrase grouping; script pace |
-| `edit.py` | Frame-accurate scene plan, SRT, render-versus-plan check |
+| `narration.py` | Finds repeated openings, endings and clipped runs across scripts |
+| `astra.py` | Asks Astra to watch and listen, then lines its notes up with the measured words |
+| `edit.py` | Frame-accurate scene plan, story cues, SRT, render-versus-plan check |
 | `compose.py` | Assembles stills, clips and slow moves with a mixed track |
 | `render_html.py` | Renders HTML, SVG, Canvas or Three.js pages frame by frame with a local Chrome |
 | `captions.py` | SRT, VTT, ASS and burned-in captions with fallbacks |
@@ -106,11 +123,12 @@ All tools print JSON, run offline and refuse to overwrite a file. Full command l
 
 ## Safety
 
-- No publishing, uploading, scheduling or account creation. The owner does those by hand.
+- No upload without your yes for the exact cut, account and time. The ledger allows one attempt, so a timeout cannot become a double post.
+- No account creation, comments, messages or ads. The tools contain no platform code; uploads go through your signed-in browser or a connector you provide.
 - No paid step without a recorded spending limit.
 - Approvals are bound to the exact files shown. A changed file voids the approval.
 - Channels never share creative choices.
-- A workspace cannot be an existing folder with other work in it.
+- A workspace cannot be an existing folder with other work in it. Only a folder of studio channels can be adopted, after a preview and your yes.
 - A visual or listening check is never marked passed from file measurements.
 
 Full rules: [skills/faceless-studio/references/rules.md](skills/faceless-studio/references/rules.md).

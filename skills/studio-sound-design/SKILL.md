@@ -9,7 +9,7 @@ argument-hint: "[channel-slug] [episode]"
 
 Read the channel's `STYLE.md` for the audio feel and `profile.json` `targets` for loudness. Shared rules and commands: [rules](../faceless-studio/references/rules.md), [operations](../faceless-studio/references/operations.md). `T` is `${CLAUDE_SKILL_DIR}/../faceless-studio/scripts`.
 
-You cannot hear. You can measure, look at a waveform and spectrogram, and check a transcript. Say which of those you did, and ask the owner to listen before a mix is called good.
+You cannot hear. You can measure, look at a waveform and spectrogram, and check a transcript. Say which of those you did, and ask the owner to listen before a mix is called good. If the owner allows it, [Astra](../studio-produce/references/astra-timing.md) can listen for effects that miss their action and music that fights the voice.
 
 ## 1. Plan
 

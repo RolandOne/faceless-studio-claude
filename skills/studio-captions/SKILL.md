@@ -14,6 +14,7 @@ Needs `words.json` on the clock of the final mix (from `studio-voice`). Shared r
 - Captions show the script's display spelling, never a phonetic respelling or a recogniser's guess. `words.py align` gives script spelling on measured times.
 - If any word is marked `estimated`, say so. Estimated timing drifts; measured timing is needed for a word-by-word highlight.
 - Rebuild `words.json` after any change to the audio.
+- Measured word times set captions. [Astra's notes](../studio-produce/references/astra-timing.md) can show that they drift, but never replace them.
 
 ## 2. Phrases
 

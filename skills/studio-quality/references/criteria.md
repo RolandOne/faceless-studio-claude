@@ -36,7 +36,9 @@ An assistant cannot hear. It can:
 - Look at the waveform and spectrogram picture for clipping, dropouts, clicks and a cut tail.
 - Compare a fresh transcript of the mix with the script when a recogniser is installed.
 
-These support a judgement. The pass itself needs the owner's ears or the transcript match. Otherwise the items stay unchecked and the report says so.
+- Ask Astra to listen, when the owner allows it. The tool accepts its report only for this exact master and only when the log shows it read the sound.
+
+The first three support a judgement. The pass itself needs the owner's ears, the transcript match or Astra's report. Otherwise the items stay unchecked and the report says so.
 
 ## Writing a fix
 
