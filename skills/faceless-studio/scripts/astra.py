@@ -15,6 +15,7 @@ from bisect import bisect_left
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,8 @@ from studio import MARK, digest, gate, inside, read, require, save
 
 MODEL = "gpt-6.3-astra"
 ROUNDS = 2
+COVER = 0.95  # share of the sound that must have come back
+AUDIO = re.compile(r"Audio \[([\d.]+)s, ([\d.]+)s\]")
 LIMIT = 512 * 1024 * 1024  # documented size limit for one video
 KINDS = ("caption", "cut", "sound-effect", "music", "mix", "voice", "pacing", "picture")
 NOTE = {"type": "object", "additionalProperties": False,
@@ -56,7 +59,8 @@ def tools():
 
 def prompt(mode, name, extras):
     text = (f"Use your video understanding tool on {name} in this folder. Watch it in full and listen to its sound in full, then "
-            f"go back over short windows at a higher frame rate wherever timing matters. {ASK[mode]} ")
+            f"go back over short windows at a higher frame rate wherever timing matters. "
+            f"If a result says its sound is pending, ask for that part again until the sound arrives. {ASK[mode]} ")
     if extras:
         text += (f"{', '.join(extras)} hold measured times in seconds. Use them to locate things. Judge from what you see and "
                  "hear, not from the files. ")
@@ -79,9 +83,27 @@ def playable(source, folder):
     return out
 
 
-def evidence(lines):
-    """Read Codex's own event log: which video tool calls finished, and whether any returned sound."""
-    seen, heard, usage, errors = 0, 0, None, []
+def length(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                         check=True, capture_output=True, text=True).stdout
+    return float(out)
+
+
+def covered(spans, seconds):
+    """Share of the file inside the given time ranges, counting overlaps once."""
+    total, end = 0.0, 0.0
+    for start, stop in sorted(spans):
+        start, stop = max(start, end), min(stop, seconds)
+        if stop > start:
+            total += stop - start
+            end = stop
+    return round(total / seconds, 3) if seconds else 0.0
+
+
+def evidence(lines, seconds):
+    """Read Codex's own event log. A read counts only when the picture or sound came back in its result:
+    a finished call can still say that its sound is pending."""
+    seen, asked, heard, spans, usage, errors = 0, 0, 0, [], None, []
     for line in lines.splitlines():
         try:
             event = json.loads(line)
@@ -99,14 +121,22 @@ def evidence(lines):
                         args = json.loads(args)
                     except ValueError:
                         args = {}
-                modes = (args or {}).get("modalities") or []
-                seen += "frames" in modes
-                heard += "audio" in modes
+                asked += "audio" in ((args or {}).get("modalities") or [])
+                content = [c for c in ((item.get("result") or {}).get("content") or []) if isinstance(c, dict)]
+                kinds = [c.get("type") for c in content]
+                seen += "image" in kinds
+                heard += "audio" in kinds
+                # Each sound clip follows a label such as "Audio [1.500s, 1.900s]".
+                for label, clip in zip(content, content[1:]):
+                    found = AUDIO.match(str(label.get("text", ""))) if clip.get("type") == "audio" else None
+                    if found:
+                        spans.append((float(found[1]), float(found[2])))
         elif event.get("type") == "turn.completed":
             usage = event.get("usage")
         elif event.get("type") in ("turn.failed", "error"):
             errors.append(json.dumps(event.get("error") or event.get("message"))[:300])
-    return dict(frame_reads=seen, audio_reads=heard, usage=usage, errors=errors)
+    return dict(frame_reads=seen, audio_requests=asked, audio_reads=heard, audio_covered=covered(spans, seconds),
+                usage=usage, errors=errors)
 
 
 def line_up(notes, words, fps):
@@ -156,6 +186,7 @@ def review(a):
     with tempfile.TemporaryDirectory(dir=job / "scratch", prefix="astra-") as temp:
         work = Path(temp)
         clip = playable(source, work)
+        seconds = length(clip)
         if not a.blind:
             for path in extras.values():
                 shutil.copyfile(path, work / path.name)
@@ -170,7 +201,7 @@ def review(a):
             proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=a.timeout, env=env)
         except subprocess.TimeoutExpired:
             return dict(base, status="not checked", heard=False, reason=f"No answer within {a.timeout} s")
-        log = evidence(proc.stdout)
+        log = evidence(proc.stdout, seconds)
         answer = None
         if (work / "answer.json").is_file():
             try:
@@ -183,13 +214,13 @@ def review(a):
         return dict(base, status="not checked", heard=False, reason=f"Codex stopped: {text}")
     notes = [n for n in answer["notes"] if n["kind"] in KINDS]
     watched = bool(answer["watched_all"] and log["frame_reads"])
-    heard = bool(answer["listened_all"] and log["audio_reads"])
+    heard = bool(answer["listened_all"] and log["audio_covered"] >= COVER)
     checked = heard and (watched or a.mode == "voice")
     report = dict(base, status="checked" if checked else "not checked", watched=watched, heard=heard, evidence=log,
                   blind=a.blind, summary=answer["summary"], notes=line_up(notes, words, a.fps),
                   next="Advice only. Apply what you agree with, rebuild, then run edit.py --check on the new export.")
     if not checked:
-        report["reason"] = ("Codex's log shows no finished sound read for the whole file. Treat the sound as unheard."
+        report["reason"] = (f"Codex's log shows sound for only {log['audio_covered']:.0%} of the file. Treat it as unheard."
                             if not heard else "Codex's log shows no finished picture read for the whole file.")
     folder.mkdir(exist_ok=True)
     out = folder / f"{a.mode}-{done + 1}.json"

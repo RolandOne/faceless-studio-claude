@@ -28,6 +28,8 @@ python3 "$T/astra.py" final EPISODE_DIR master.mp4 --words words.json --timeline
 - **draft** finds captions, cuts, effects and music that land early, late or rushed. Two rounds per episode version. More needs the owner's yes, given with `--extra-round`.
 - **final** checks the exact master once.
 
+Always pass `--words` when you have measured times. In one test on a made-up Short with five planted mistakes, Astra found all five with the word times and four without. It missed a caption that was 3 frames late. That test had one clear voice and no music, so treat a clean report as a good sign, not proof.
+
 Run one at a time. Each takes minutes. Exit code 3 means not checked: read `reason`, tell the owner, and leave the sound unchecked.
 
 ## Apply the notes
@@ -49,4 +51,4 @@ With a `final` report that says `checked`, has no open note on that sound, and m
 python3 "$T/verify.py" qa judge "$EP" narration pass --heard-by astra --review astra/final-1.json --evidence "what was heard"
 ```
 
-The same works for `audio-mix`. "Heard" needs both a finished sound read in Codex's own log and Astra saying it covered the whole file. The log alone does not prove every second was heard. Tell the owner Astra did the listening. Names and tone are still best judged by the owner.
+The same works for `audio-mix`. "Heard" needs both a finished sound read in Codex's own log and Astra saying it covered the whole file. Sound must have come back for at least 95% of the file; asking for it is not enough. Tell the owner Astra did the listening. Names and tone are still best judged by the owner.
