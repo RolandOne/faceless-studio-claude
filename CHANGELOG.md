@@ -24,12 +24,6 @@
 - Scripts open on the action or the failure. Named places and products are modelled from real photos.
 - `record` notes whether a studio upload was confirmed on the page first.
 
-## 1.1.1 - 2026-12-27
-
-### Fixed
-- `astra.py` marks a file as heard only when sound came back for at least 95% of it. Before, a request for sound counted even if the sound was still pending.
-- Astra is told to ask again when sound is pending.
-
 ## 1.1.0 - 2026-12-25
 
 ### Added

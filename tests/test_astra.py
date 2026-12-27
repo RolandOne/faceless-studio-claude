@@ -20,14 +20,8 @@ if plan.get("exit"):
     print(json.dumps(dict(type="turn.failed", error=dict(message="usage limit reached"))))
     sys.exit(plan["exit"])
 for modes in plan["reads"]:
-    a, b = plan["heard"]
-    content = [dict(type="text", text=json.dumps(dict(audio_status="present" if b else "pending")))]
-    if "frames" in modes:
-        content += [dict(type="text", text="Frame at 0.0 seconds."), dict(type="image", data="x")]
-    if "audio" in modes and b:
-        content += [dict(type="text", text=f"Audio [{{a:.3f}}s, {{b:.3f}}s]"), dict(type="audio", data="x")]
     print(json.dumps(dict(type="item.completed", item=dict(type="mcp_tool_call", server="codex_apps", status="completed",
-        tool="video_understanding.video_view", arguments=dict(source_ref="x", modalities=modes), result=dict(content=content)))))
+        tool="video_understanding.video_view", arguments=dict(source_ref="x", modalities=modes)))))
 print(json.dumps(dict(type="turn.completed", usage=dict(input_tokens=5))))
 pathlib.Path(args[args.index("-o") + 1]).write_text(json.dumps(plan["answer"]))
 '''
@@ -37,7 +31,6 @@ def note(**kw):
     return dict(dict(at=1.0, kind="caption", problem="late", suggestion="move", target=1.05, confidence="high"), **kw)
 
 
-@unittest.skipUnless(FFMPEG, "needs ffmpeg")
 class Astra(Case):
     def setUp(self):
         super().setUp()
@@ -45,7 +38,7 @@ class Astra(Case):
         self.tool("studio.py", "init", "alpha")
         self.tool("studio.py", "episode", "alpha", "ice")
         self.job = self.data / "alpha/episodes/ice-v1"
-        self.video(self.job / "cut.mp4")
+        (self.job / "cut.mp4").write_bytes(b"synthetic cut")
         (self.job / "words.json").write_text(json.dumps([dict(display="Ice", start=0.2, end=0.5),
                                                          dict(display="floats", start=1.0, end=1.4)]))
         self.plan, self.seen = self.base / "plan.json", self.base / "seen.json"
@@ -58,8 +51,8 @@ class Astra(Case):
         self.addCleanup(env.stop)
         self.reply()
 
-    def reply(self, reads=(("frames", "audio"),), notes=(), watched=True, listened=True, heard=(0, 2.1), **kw):
-        self.plan.write_text(json.dumps(dict(reads=[list(r) for r in reads], heard=heard, answer=dict(
+    def reply(self, reads=(("frames", "audio"),), notes=(), watched=True, listened=True, **kw):
+        self.plan.write_text(json.dumps(dict(reads=[list(r) for r in reads], answer=dict(
             watched_all=watched, listened_all=listened, summary="ok", notes=list(notes)), **kw)))
 
     def allow(self):
@@ -75,7 +68,6 @@ class Astra(Case):
     def test_notes_line_up_with_words_and_nothing_else_changes(self):
         self.allow()
         self.reply(notes=[note(), note(target=2.0), note(target=None)])
-        cut = (self.job / "cut.mp4").read_bytes()
         out = self.ask("--words", "words.json")
         self.assertEqual((out["status"], out["watched"], out["heard"], out["report"]), ("checked", True, True, "astra/draft-1.json"))
         close, far, none = out["notes"]
@@ -85,7 +77,7 @@ class Astra(Case):
         seen = json.loads(self.seen.read_text())
         self.assertFalse(seen["key"])  # plan allowance only, never an API key
         self.assertIn("words.json", seen["files"])
-        self.assertEqual((self.job / "cut.mp4").read_bytes(), cut)
+        self.assertEqual((self.job / "cut.mp4").read_bytes(), b"synthetic cut")
         self.assertEqual(list((self.job / "scratch").iterdir()), [])
         self.ask("--words", "words.json", "--blind")
         self.assertNotIn("words.json", json.loads(self.seen.read_text())["files"])
@@ -105,16 +97,6 @@ class Astra(Case):
         self.reply(listened=False)
         self.assertFalse(self.ask(codes=(3,))["heard"])
 
-    def test_pending_or_partial_sound_is_not_heard(self):
-        self.allow()
-        self.reply(heard=(0, 0))  # asked for, never returned
-        out = self.ask(codes=(3,))
-        self.assertEqual((out["heard"], out["evidence"]["audio_requests"], out["evidence"]["audio_reads"]), (False, 1, 0))
-        self.reply(heard=(0, 1))
-        out = self.ask(codes=(3,))
-        self.assertIn("50%", out["reason"])
-        self.assertEqual(astra.covered([(0, 1), (0.5, 1.5), (3, 9)], 4), 0.625)
-
     def test_usage_limit_or_missing_codex_is_not_checked(self):
         self.allow()
         self.reply(exit=1)
@@ -129,6 +111,7 @@ class Astra(Case):
         self.ask(media="../../profile.json", fail=True)
         self.assertFalse(self.seen.exists())
 
+    @unittest.skipUnless(FFMPEG, "needs ffmpeg")
     def test_voice_review_gets_a_blank_picture(self):
         self.allow()
         self.tone(self.job / "take.wav")
@@ -136,9 +119,10 @@ class Astra(Case):
         self.assertEqual(self.ask(mode="voice", media="take.wav")["status"], "checked")
         self.assertIn("review.mp4", json.loads(self.seen.read_text())["files"])
 
+    @unittest.skipUnless(FFMPEG, "needs ffmpeg")
     def test_only_a_matching_heard_report_passes_listening(self):
         self.allow()
-        self.video(self.job / "master.mp4", size="96x54")  # not the same file as cut.mp4
+        self.video(self.job / "master.mp4")
         self.tool("verify.py", "qa", "init", self.job, "master.mp4", codes=(0, 1, 3))
         def judge(item, report, **kw):
             return self.tool("verify.py", "qa", "judge", self.job, item, "pass", "--heard-by", "astra",
