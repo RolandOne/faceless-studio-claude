@@ -10,7 +10,8 @@ $DATA/
     STYLE.md                   the approved style brief, versioned by style_version
     decisions.json             every owner decision, bound to file hashes
     calendar.json              slots, release packages, receipts, metrics
-    pilot.json                 a ten-video pilot's idea and ordered episodes, if any
+    pilot.json                 a pilot's idea and ordered episodes, if any
+    auto.json                  full-auto approvals, if the owner gave any
     backlog.json               ideas with pillar and source
     costs.json                 actual spending against approved limits
     research/                  interview.md, niches.md, channels.md, trends-DATE.md
@@ -24,7 +25,9 @@ $DATA/
       assets/                  every sourced or generated asset in the cut
       assets.json              rights record per asset, with hash
       words.json edit.json timeline.json captions.srt
-      voice/                   auditions and the chosen take
+      voice/                   auditions, takes with their records, checks and the chosen take
+      upload/                  smaller copy for an upload page, tied to the master
+      scores.json              reviewers' scores per cut
       review-N/                frames, contact sheet, frames.json
       astra/                     timing notes from Astra, one report per review
       qa.json quality-report.md
@@ -35,7 +38,7 @@ $DATA/
 
 ## Ownership
 
-- The ledgers (`decisions.json`, `calendar.json`, `costs.json`, `assets.json`, `qa.json`, `clips.json`, `state.json`) are written only by the tools. Do not edit them by hand. The plugin's guard hook blocks direct edits.
+- The ledgers (`decisions.json`, `calendar.json`, `costs.json`, `assets.json`, `qa.json`, `clips.json`, `state.json`, `scores.json`, `auto.json`, `arena.json`) are written only by the tools. Do not edit them by hand. The plugin's guard hook blocks direct edits.
 - Everything else in a channel is working material you may write.
 - Nothing is shared between channels. A cross-channel report reads each channel separately.
 

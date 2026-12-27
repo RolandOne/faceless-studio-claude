@@ -20,7 +20,7 @@ S report CHANNEL
 S pilot CHANNEL                      # a ten-video pilot: medians at 24 hours and seven days
 ```
 
-Only a post recorded as `live` accepts metrics. Leave unknown fields out; do not estimate them. Saves, shares and subscribers are also shown per 1,000 views.
+For many readings, write a CSV with `day,platform,hours,views` and any of `viewed,subs,saves,shares`, then run `S metrics CHANNEL FILE`. Use the same file format for every channel. Only a post recorded as `live` accepts metrics. Leave unknown fields out; do not estimate them. Saves, shares and subscribers are also shown per 1,000 views.
 
 2. **Compare like with like.** Same platform, same format, same age. `report` gives the median per group and each episode's ratio to it. Shorts and long-form are never mixed.
 3. **Read it carefully.** With fewer than about ten episodes in a group, treat every pattern as a lead. Views do not explain cause. Match the first drop in the audience to the moment of the first clue or the answer. Look for what the strongest and weakest episodes differ in: opening line, first frame, topic, length, pillar.

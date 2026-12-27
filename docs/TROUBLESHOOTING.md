@@ -34,6 +34,20 @@ Every tool prints `Stopped • reason` and exits non-zero when it refuses someth
 | `No approved spending limit` | Record `decide CHANNEL spend approve --limit N` after the owner agrees. |
 | `Files, style, account or time changed. Hold and restage.` | Something in a release package changed after staging. Stage again and get a new approval. |
 
+## Full-auto, uploads and voices
+
+| Message | Meaning |
+| --- | --- |
+| `No running full-auto approval` | The owner has not turned it on for this channel, it was stopped, or its last day has passed. Ask; do not extend it yourself. |
+| `below the approved minimum ... Leave the slot empty` | Working as intended. Improve the cut or skip the day. |
+| `Its last upload was not confirmed` | Look for that post on the platform. Run `confirm` if the page is still open. If it was already recorded without a check, the owner decides about the rest. |
+| `accepts dates up to 29 days ahead` | Upload it after the date shown, or correct `upload_limits` in `profile.json` if the platform changed. |
+| `The copy is too different from the master` | Try `--codec hevc`, or a larger limit. |
+| `The channel's voice is ... which is not one OpenAI voice` | The profile names another engine's voice. Ask the owner, then pass `--voice` or record with their engine. |
+| `Let the owner hear one voiced sample first` | Play one finished take to the owner and record `voice-sample`. |
+| `OpenAI: ...` | The service's own message. Your key is never shown. A failed call is still booked as a cost; check the usage page. |
+| Exit code 75 from `batch.py` | Not now: another render is running, the disk is short, or every service is at its limit. |
+
 ## Rendering
 
 | Symptom | Fix |

@@ -9,7 +9,8 @@ from pathlib import Path
 import sys
 
 LEDGERS = {"decisions.json", "calendar.json", "costs.json", "backlog.json", "assets.json",
-           "state.json", "qa.json", "clips.json", ".studio-root", "pilot.json"}
+           "state.json", "qa.json", "clips.json", ".studio-root", "pilot.json", "auto.json",
+           "scores.json", "arena.json"}
 
 
 def in_workspace(path):

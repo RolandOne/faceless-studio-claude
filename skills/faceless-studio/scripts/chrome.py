@@ -7,11 +7,12 @@ import os
 from pathlib import Path
 import shutil
 import socket
-import struct
 import subprocess
 import tempfile
 import time
 import urllib.request
+
+from wire import Link
 
 CANDIDATES = ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
               "/Applications/Chromium.app/Contents/MacOS/Chromium",
@@ -60,63 +61,18 @@ class Browser:
                 break
             time.sleep(0.05)
         path = pages[0]["webSocketDebuggerUrl"].split(f":{port}", 1)[1]
-        self.sock = socket.create_connection(("127.0.0.1", port))
-        key = base64.b64encode(os.urandom(16)).decode()
-        self.sock.sendall((f"GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\n"
-                           f"Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
-        head = b""
-        while b"\r\n\r\n" not in head:
-            head += self.sock.recv(1)
-        if b" 101 " not in head.split(b"\r\n")[0]:
-            raise ValueError("Chrome refused the control connection")
+        self.link = Link(socket.create_connection(("127.0.0.1", port)), f"127.0.0.1:{port}", path, name="Chrome")
         self.next = 0
         self.events = []
         self.call("Page.enable")
         self.call("Runtime.enable")
         self.call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=False)
 
-    def _read(self, n):
-        buf = bytearray()
-        while len(buf) < n:
-            chunk = self.sock.recv(min(n - len(buf), 1 << 20))
-            if not chunk:
-                raise ValueError("Chrome closed the connection")
-            buf += chunk
-        return bytes(buf)
-
-    def _recv(self):
-        message = bytearray()
-        while True:
-            b1, b2 = self._read(2)
-            size = b2 & 127
-            if size == 126:
-                size = struct.unpack(">H", self._read(2))[0]
-            elif size == 127:
-                size = struct.unpack(">Q", self._read(8))[0]
-            payload = self._read(size)
-            opcode = b1 & 15
-            if opcode == 9:  # ping
-                self._send(payload, 10)
-                continue
-            if opcode == 8:
-                raise ValueError("Chrome closed the connection")
-            message += payload
-            if b1 & 128:
-                return json.loads(message)
-
-    def _send(self, payload, opcode=1):
-        mask = os.urandom(4)
-        size = len(payload)
-        head = bytes([128 | opcode]) + (bytes([128 | size]) if size < 126 else
-                                         bytes([254]) + struct.pack(">H", size) if size < 65536 else
-                                         bytes([255]) + struct.pack(">Q", size))
-        self.sock.sendall(head + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
-
     def call(self, method, **params):
         self.next += 1
-        self._send(json.dumps(dict(id=self.next, method=method, params=params)).encode())
+        self.link.send(dict(id=self.next, method=method, params=params))
         while True:
-            message = self._recv()
+            message = self.link.receive()
             if message.get("id") == self.next:
                 if "error" in message:
                     raise ValueError(f"{method}: {message['error'].get('message')}")
@@ -129,7 +85,7 @@ class Browser:
                 if message.get("method") == event:
                     del self.events[:i + 1]
                     return message
-            self.events.append(self._recv())
+            self.events.append(self.link.receive())
 
     def open(self, page):
         self.events.clear()
@@ -153,7 +109,7 @@ class Browser:
 
     def close(self):
         try:
-            self.sock.close()
+            self.link.close()
         except (AttributeError, OSError):
             pass
         self.proc.terminate()

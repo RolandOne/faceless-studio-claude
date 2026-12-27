@@ -108,6 +108,26 @@ def bed(dst, seconds, root=110.0, seed=0):
     return dict(output=str(dst), seconds=seconds, root_hz=root, rights="original", recipe="audio.py bed, sine partials")
 
 
+def sting(dst, seconds, hit, root=110.0, seed=0):
+    """A short original sound for a logo: a rise that lands on the hit, a low impact and a bell that rings out."""
+    require(0.8 <= seconds <= 20 and 0.2 <= hit <= seconds - 0.5 and 40 <= root <= 440,
+            "Choose 0.8-20 seconds, a hit at least 0.2 s in and 0.5 s before the end, and a 40-440 Hz root")
+    ratios = [(4, .20), (6, .12), (8, .08), (10 if seed % 2 else 9, .05)]
+    after = f"max(t-{hit},0)"
+    on = f"gte(t,{hit})"
+    def side(shift):
+        rise = f"0.16*pow(min(t/{hit},1),3)*lt(t,{hit})*sin(2*PI*({root}*t+{root}*t*t/(2*{hit})))"
+        low = f"0.55*{on}*exp(-5*{after})*sin(2*PI*({root * .5}*{after}+{root * .12}*(1-exp(-18*{after}))))"
+        bell = "+".join(f"{g}*{on}*exp(-{1.6 + i * .7}*{after})*sin(2*PI*{root * r + shift * (i + 1) * .4 + seed * .03:.4f}*{after})"
+                        for i, (r, g) in enumerate(ratios))
+        return f"{rise}+{low}+{bell}"
+    fade = min(0.4, seconds - hit)
+    subprocess.run(FF + ["-v", "error", "-n", "-f", "lavfi", "-i", f"aevalsrc={side(0)}|{side(1)}:s=48000:d={seconds}".replace(",", "\\,"),
+                         "-af", f"alimiter=limit=0.9:level=0,afade=t=out:st={seconds - fade}:d={fade}", "-c:a", "pcm_s16le", fresh(dst)], check=True)
+    return dict(output=str(dst), seconds=seconds, hit=hit, root_hz=root, rights="original", recipe=f"audio.py sting, seed {seed}",
+                next="Land the logo's key movement on the hit. Someone must listen before it is used.")
+
+
 def picture(src, dst, width=1600):
     """Waveform above spectrogram, so a reviewer can see clipping, dropouts, gaps and a cut tail."""
     graph = (f"[0:a]asplit[a][b];[a]showwavespic=s={width}x300:split_channels=0:colors=white[w];"
@@ -137,6 +157,12 @@ def main():
     p.add_argument("seconds", type=float)
     p.add_argument("--root", type=float, default=110.0)
     p.add_argument("--seed", type=int, default=0)
+    p = sub.add_parser("sting", help="Original logo sound")
+    p.add_argument("output", type=Path)
+    p.add_argument("seconds", type=float)
+    p.add_argument("--hit", type=float, required=True, help="When the logo lands, in seconds")
+    p.add_argument("--root", type=float, default=110.0)
+    p.add_argument("--seed", type=int, default=0)
     p = sub.add_parser("picture")
     p.add_argument("audio", type=Path)
     p.add_argument("output", type=Path)
@@ -149,6 +175,8 @@ def main():
         out = mix(a.voice, a.output, a.music, a.music_db, not a.no_duck, a.sfx, a.lufs, a.peak)
     elif a.command == "bed":
         out = bed(a.output, a.seconds, a.root, a.seed)
+    elif a.command == "sting":
+        out = sting(a.output, a.seconds, a.hit, a.root, a.seed)
     else:
         out = picture(a.audio, a.output)
     print(json.dumps(out, indent=2))

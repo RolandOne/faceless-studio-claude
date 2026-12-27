@@ -1,10 +1,34 @@
 # Changelog
 
-## 1.1.1 - 2026-12-27
+## 1.2.1 - 2026-12-27
 
 ### Fixed
 - `astra.py` marks a file as heard only when sound came back for at least 95% of it. Before, a request for sound counted even if the sound was still pending.
 - Astra is told to ask again when sound is pending.
+
+## 1.2.0 - 2026-12-27
+
+### Added
+- `voice.py`: records two takes with OpenAI's Realtime voices, compares any take with the script, and replaces one bad line. The older OpenAI voices stop on 6 January 2027. Needs a `voice-engine` decision, an approved script and a spending limit.
+- Full-auto mode: `studio.py auto`, one written approval for one channel with an end date, post limit, accounts and minimum score. It is off by default.
+- `publish.py`: a smaller upload copy under a size limit, tied to the exact master. `upload` offers it.
+- `studio.py confirm`: compares the account, time, caption and copyright result shown on the upload page with the approved package.
+- Scheduling windows, such as Facebook's 29 days, checked before an upload. `upload_limits` in the profile corrects them.
+- `studio.py metrics`: imports a CSV of numbers in one format for every channel.
+- `batch.py`: one render at a time, a disk check, and a hand-over between coding services at a usage limit.
+- `score.py`: two fresh reviewers per cut, the lower score counts, and a stop rule.
+- `arena.py`: ranks short test clips of many ideas and compares them with rivals.
+- `clip.py pose` and `clip.py handoff`, plus a method card, for a real clip that turns into 3D.
+- `reference.py`: a style report from a video file the owner supplies.
+- `audio.py sting`, a logo reveal guide and an image post guide.
+- `pilot --count`, so Pilot Mode can make one video.
+- How to reach the skill from cloud sessions, in the README.
+
+### Changed
+- OpenAI is the default voice engine for drafts, stand-ins and finals, starting from Alloy. The studio no longer offers `say`, Piper, Kokoro or Microsoft Edge voices first, and never falls back to them.
+- One rule: a running full-auto approval is now the only exception to a yes for each upload.
+- Scripts open on the action or the failure. Named places and products are modelled from real photos.
+- `record` notes whether a studio upload was confirmed on the page first.
 
 ## 1.1.0 - 2026-12-25
 

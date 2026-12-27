@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Local studio ledger for macOS/Linux. Never logs in, uploads or posts."""
 import argparse
+import contextlib
+import csv
 import datetime as dt
 import fcntl
 import hashlib
@@ -8,9 +10,11 @@ import json
 import math
 import os
 from pathlib import Path
+import platform as machine
 import re
 import shutil
 import statistics
+import subprocess
 import sys
 import time
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -24,6 +28,10 @@ STAGES = ("brief", "facts", "script", "voice", "storyboard", "assets", "visuals"
 # A stage may start only after the owner's recorded decisions on these items for this episode.
 GATES = {stage: ("script", "voice") for stage in STAGES[4:]}
 GATES["voice"] = ("script",)
+# What each platform's own upload page accepted when last seen (2026-12). A channel can correct these in
+# profile.json under upload_limits. min_minutes and max_days are how far ahead a post can be scheduled.
+UPLOAD_LIMITS = {"facebook": dict(min_minutes=20, max_days=29)}
+AUTO_DAYS = 31  # the longest one full-auto approval may run before the owner is asked again
 
 
 def require(ok, explanation):
@@ -144,6 +152,100 @@ def rights(job):
     return report
 
 
+@contextlib.contextmanager
+def locked(root):
+    """One writer at a time in a workspace."""
+    with (root/".studio.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def charge(ch, amount, currency, item, evidence, episode=None):
+    """Record a cost. Anything above zero must fit inside the owner's approved limit."""
+    require(math.isfinite(amount) and amount>=0 and currency.strip() and item.strip() and evidence.strip(), "Invalid cost record")
+    costs = ledger(ch/"costs.json", [])
+    if amount > 0:
+        entry = decision(ch,"spend",episode) or decision(ch,"spend",None)
+        require(entry and entry["answer"]=="approve" and entry.get("limit") is not None,
+                "No approved spending limit. Ask the owner before any paid step.")
+        used = sum(c["amount"] for c in costs if c["time"]>=entry["time"] and c["currency"]==currency)
+        require(used+amount<=entry["limit"]+1e-9, f"Over the approved limit of {entry['limit']} {currency}. Ask again.")
+    costs.append(dict(amount=amount,currency=currency,item=item,evidence=evidence,episode=episode,
+                      time=dt.datetime.now(UTC).isoformat()))
+    save(ch/"costs.json", costs)
+    return costs
+
+
+def measurement(slot, platform, hours, views, viewed=None, subs=None, saves=None, shares=None):
+    """One reading of a live post, in the form every report uses."""
+    require(slot.get("posts",{}).get(platform,{}).get("state")=="live","Only measure a confirmed live post")
+    require(views>=0 and hours>0 and math.isfinite(hours),"Invalid age or views")
+    require(viewed is None or (math.isfinite(viewed) and viewed>=0),"Invalid percentage")
+    row = dict(platform=platform,age_hours=hours,views=views,average_viewed_pct=viewed,
+               recorded=dt.datetime.now(UTC).isoformat(),episode=slot["episode"])
+    for key,count in (("subs",subs),("saves",saves),("shares",shares)):
+        require(key=="subs" or count is None or count>=0,f"Invalid {key} count")
+        row["net_subscribers" if key=="subs" else key] = count
+        row[key+"_per_1000"] = round(1000*count/views,3) if views and count is not None else None
+    return row
+
+
+def import_metrics(slots, path):
+    """Read a CSV of numbers. Every row must be valid or nothing is kept. Known readings are skipped."""
+    require(path.is_file(), "No such CSV file")
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        table = csv.DictReader(f)
+        need, extra = {"day","platform","hours","views"}, {"viewed","subs","saves","shares"}
+        head = set(table.fieldnames or [])
+        require(need <= head <= need|extra, f"Use the columns {', '.join(sorted(need))} and optionally {', '.join(sorted(extra))}")
+        rows = list(table)
+    added, skipped = [], 0
+    for n,row in enumerate(rows,2):
+        try:
+            cell = {k:(v or "").strip() for k,v in row.items() if k}
+            require(cell["day"] in slots, f"No slot on {cell['day']}")
+            slot = slots[cell["day"]]
+            count = {k:int(cell[k]) if cell.get(k) else None for k in ("subs","saves","shares")}
+            new = measurement(slot,cell["platform"],float(cell["hours"]),int(cell["views"]),
+                              float(cell["viewed"]) if cell.get("viewed") else None,**count)
+        except (ValueError, KeyError) as exc:
+            raise ValueError(f"Line {n}: {exc}. Nothing was imported.") from None
+        old = slot.setdefault("metrics",[])
+        if any(all(m.get(k)==new[k] for k in ("platform","age_hours","episode")) for m in old):
+            skipped += 1
+            continue
+        old.append(new)
+        added.append(dict(day=cell["day"],platform=new["platform"],age_hours=new["age_hours"],views=new["views"]))
+    return added, skipped
+
+
+def window(profile, platform, at, now):
+    """Refuse a time the platform's own scheduler will not take, before anything is uploaded."""
+    rule = {**UPLOAD_LIMITS.get(platform,{}), **(profile.get("upload_limits") or {}).get(platform,{})}
+    ahead = at-now
+    if rule.get("min_minutes"):
+        require(ahead>=dt.timedelta(minutes=rule["min_minutes"]),
+                f"{platform} needs at least {rule['min_minutes']} minutes. Move the slot.")
+    if rule.get("max_days"):
+        opens = at-dt.timedelta(days=rule["max_days"])
+        require(now>=opens, f"{platform} accepts dates up to {rule['max_days']} days ahead. This one opens {opens.isoformat()}.")
+
+
+def upload_copy(job, master):
+    """A smaller copy made by publish.py, only while both files are exactly as recorded."""
+    book = job/"upload/copy.json"
+    if not book.is_file():
+        return None
+    made = read(book)
+    path = inside(job, made["file"])
+    ok = made["master_sha256"]==master and path.is_file() and digest(path)==made["sha256"]
+    return str(path) if ok else None
+
+
+def same_words(text):
+    return " ".join(text.split())
+
+
 def tree_bytes(path):
     return sum(p.lstat().st_size for p in path.rglob("*") if p.is_file() and not p.is_symlink()) if path.is_dir() else 0
 
@@ -213,6 +315,110 @@ def clean(ch, job, slot, apply):
             p.unlink()
     return dict(applied=apply,files=len(targets),bytes=sum(s.st_size for _,s in targets),
                 free_before=free,free_after=shutil.disk_usage(ch).free)
+
+
+def grant(ch, now):
+    """The channel's current full-auto approval, or None. It ends by itself at the end of its last day."""
+    book = ledger(ch/"auto.json", [])
+    if not book or book[-1].get("stopped"):
+        return None
+    last = book[-1]
+    return dict(last, number=len(book)) if now < dt.datetime.fromisoformat(last["ends"]) else None
+
+
+def auto_slots(slots, number):
+    return {d:s for d,s in slots.items() if s.get("approval",{}).get("grant")==number}
+
+
+def auto_ready(ch, job, slot, slots, now):
+    """Everything that stands in for the owner's look at one cut. Any doubt leaves the slot empty."""
+    from score import standing
+    g = grant(ch, now)
+    require(g, "No running full-auto approval. Ask the owner.")
+    require(slot["day"]<=g["until"], f"The full-auto approval ends on {g['until']}")
+    for platform,account in slot["package"]["accounts"].items():
+        require(g["accounts"].get(platform)==account, f"{platform} is outside the full-auto approval")
+    mine = auto_slots(slots, g["number"])
+    for day,other in mine.items():
+        for platform,post in other["posts"].items():
+            require(post["state"]!="uploading" and post.get("confirmed") is not False,
+                    f"Check {platform} on {day} first. Its last upload was not confirmed.")
+    require(len([s for s in mine.values() if s is not slot and s["state"]=="approved"])<g["max_posts"], f"All {g['max_posts']} approved posts are used")
+    master = slot["package"]["files"]["master.mp4"]
+    require((job/"qa.json").is_file(), "Finish the quality review first")
+    qa = read(job/"qa.json")
+    open_items = [k for k,v in qa["items"].items() if v["status"]!="pass"]
+    require(qa["sha256"]==master and not open_items, f"The quality review of this cut is not a full pass: {open_items[:4]}")
+    require(rights(job)["ok"], "Resolve the asset rights ledger first")
+    seen = standing(job, master)
+    require(seen and seen["reviewers"]>=2, "Two fresh reviewers must score this exact cut first")
+    require(seen["score"]>=g["min_score"], f"Scored {seen['score']}, below the approved minimum of {g['min_score']}. Leave the slot empty.")
+    return g
+
+
+def auto(ch, a, profile, slots, now):
+    """Full-auto: one written approval for one channel, with an end date, a post limit and a quality bar."""
+    book = ledger(ch/"auto.json", [])
+    if a.action=="grant":
+        require(a.question.strip() and a.evidence.strip(), "Record the question asked and where the owner answered")
+        require(a.until and a.max_posts and a.max_posts>0 and a.platform and a.min_score is not None,
+                "Give --until, --max-posts, --min-score and each --platform the owner named")
+        require(0<a.min_score<=10, "Scores run from 0 to 10")
+        require(not grant(ch,now), "A full-auto approval is already running. Stop it first.")
+        require(profile.get("timezone") and profile.get("local_time"), "Set the channel's timezone and local_time first")
+        accounts = {p:profile["platforms"].get(p) for p in a.platform}
+        require(all(accounts.values()), "Every platform needs its account ID in profile.json")
+        last = dt.date.fromisoformat(a.until)
+        ends = dt.datetime.combine(last+dt.timedelta(days=1), dt.time(), ZoneInfo(profile["timezone"]))
+        require(now<ends<=now+dt.timedelta(days=AUTO_DAYS+1), f"Choose an end date within {AUTO_DAYS} days")
+        book.append(dict(started=now.isoformat(),until=str(last),ends=ends.isoformat(),max_posts=a.max_posts,
+                         min_score=a.min_score,accounts=accounts,question=a.question,evidence=a.evidence))
+        save(ch/"auto.json", book)
+    require(book, "This channel has no full-auto approval")
+    if a.action=="stop":
+        require(grant(ch,now), "No full-auto approval is running")
+        require(a.evidence.strip(), "Record why it stopped")
+        book[-1]["stopped"] = dict(when=now.isoformat(),evidence=a.evidence)
+        save(ch/"auto.json", book)
+    last, number = book[-1], len(book)
+    running = grant(ch,now)
+    first = dt.datetime.fromisoformat(last["started"]).astimezone(ZoneInfo(profile["timezone"])).date().isoformat()
+    mine = auto_slots(slots, number)
+    rows, due = [], []
+    for day,slot in sorted(slots.items()):
+        if not first<=day<=last["until"]:
+            continue
+        rows.append(dict(day=day,at=slot["at"],episode=slot.get("episode"),state=slot["state"],full_auto=day in mine,
+                         posts={k:v["state"] for k,v in slot.get("posts",{}).items()},
+                         metrics=[{k:m[k] for k in ("platform","age_hours","views","average_viewed_pct")} for m in slot.get("metrics",[])]))
+        age = (now-dt.datetime.fromisoformat(slot["at"])).total_seconds()/3600
+        for platform,post in slot.get("posts",{}).items():
+            if post["state"]=="scheduled" and age>0:
+                due.append(f"{day} {platform}: check that it is public and record the link")
+            for hours,slack in ((24,2),(168,12)):
+                if post["state"]=="live" and age>=hours and not any(m["platform"]==platform and abs(m["age_hours"]-hours)<=slack
+                                                                     for m in slot.get("metrics",[])):
+                    due.append(f"{day} {platform}: {hours}-hour numbers" + ("" if age<=hours+slack else " (window passed, record the real age)"))
+    out = dict(channel=ch.name,running=bool(running),until=last["until"],stopped=last.get("stopped"),
+               used=len([s for s in mine.values() if s["state"]=="approved"]),max_posts=last["max_posts"],min_score=last["min_score"],
+               accounts=last["accounts"],days=rows,due=due)
+    if a.action=="check":
+        free = shutil.disk_usage(ch).free/1e9
+        problems = [] if running else ["No running full-auto approval"]
+        if free<a.need_gb:
+            problems.append(f"Only {free:.1f} GB free, {a.need_gb:g} GB needed")
+        problems += [f"{j.name} has a BUSY file" for j in sorted((ch/"episodes").iterdir()) if (j/"BUSY").exists()]
+        if machine.system()=="Darwin":
+            text = subprocess.run(["pmset","-g"],capture_output=True,text=True).stdout
+            nap = re.search(r"^\s*sleep\s+(\d+)", text, re.M)
+            if nap and nap[1]!="0" and "prevented by" not in text:
+                problems.append(f"This Mac sleeps after {nap[1]} minutes. Keep it awake with caffeinate while work runs.")
+        out.update(free_gb=round(free,1),problems=problems,look_at=[
+            "Each platform is signed in to the approved account in the browser that will be used",
+            "The plan's usage limits leave room for today's work"])
+    if not running:
+        out["next"] = "The approval has ended. Give the owner the results and wait for a new one."
+    return out
 
 
 def pilot_report(ch, slots):
@@ -352,6 +558,7 @@ def run(root, a):
     new_pilot = op=="pilot" and a.idea is not None
     if new_pilot:
         require(a.idea.strip(), "Supply a pilot idea")
+        require(1<=a.count<=10, "Choose 1 to 10 videos")
         require(not ch.exists(), "Channel exists. Resume with pilot CHANNEL without --idea.")
     if op=="init" or new_pilot:
         ch.mkdir(mode=0o700)
@@ -363,7 +570,7 @@ def run(root, a):
         save(ch/"decisions.json",[])
         save(ch/"backlog.json",[])
         if new_pilot:
-            names=[f"ep{i:02}-v1" for i in range(1,11)]
+            names=[f"ep{i:02}-v1" for i in range(1,a.count+1)]
             save(ch/"pilot.json",dict(idea=a.idea.strip(),episodes=names))
             for name in names:
                 (ch/"episodes"/name).mkdir()
@@ -391,6 +598,12 @@ def run(root, a):
         return dict(added=added)
     now=dt.datetime.now(UTC)
     stamp=now.isoformat()
+    if op=="auto":
+        return auto(ch,a,profile,slots,now)
+    if op=="metrics":
+        added,skipped=import_metrics(slots,Path(a.csv).expanduser())
+        save(calendar,slots)
+        return dict(added=added,already_recorded=skipped)
     if op=="episode":
         name=slug(a.name)
         require(len(name)<=56,"Use a shorter episode name")
@@ -429,18 +642,7 @@ def run(root, a):
             save(ch/"decisions.json",entries)
             return entry
         if op=="cost":
-            require(math.isfinite(a.amount) and a.amount>=0 and a.item.strip() and a.evidence.strip(),"Invalid cost record")
-            costs=ledger(ch/"costs.json",[])
-            if a.amount>0:
-                entry=decision(ch,"spend",episode) or decision(ch,"spend",None)
-                require(entry and entry["answer"]=="approve" and entry.get("limit") is not None,
-                        "No approved spending limit. Ask the owner before any paid step.")
-                used=sum(c["amount"] for c in costs if c["time"]>=entry["time"] and c["currency"]==a.currency)
-                require(used+a.amount<=entry["limit"]+1e-9,
-                        f"Over the approved limit of {entry['limit']} {a.currency}. Ask again.")
-            costs.append(dict(amount=a.amount,currency=a.currency,item=a.item,evidence=a.evidence,
-                              episode=episode,time=stamp))
-            save(ch/"costs.json",costs)
+            costs=charge(ch,a.amount,a.currency,a.item,a.evidence,episode)
             return dict(recorded=costs[-1],total={cur:round(sum(c["amount"] for c in costs if c["currency"]==cur),4)
                                                    for cur in sorted({c["currency"] for c in costs})})
         if op=="asset":
@@ -529,7 +731,10 @@ def run(root, a):
         checked(ch,job,slot,again)
         require(a.fingerprint==slot["package"]["fingerprint"] and a.evidence.strip(),"Approval mismatch")
         require(dt.datetime.fromisoformat(slot["at"])>now, "Slot expired")
-        slot.update(state="approved",approval=dict(when=stamp,evidence=a.evidence,upload=a.upload))
+        approval=dict(when=stamp,evidence=a.evidence,upload=a.upload)
+        if a.upload=="auto":
+            approval["grant"]=auto_ready(ch,job,slot,slots,now)["number"]
+        slot.update(state="approved",approval=approval)
         result=f"Approval recorded locally. Upload by {a.upload}."
     elif op=="withdraw":
         require(slot["state"] in ("approved","review"),"Nothing to withdraw")
@@ -550,15 +755,37 @@ def run(root, a):
             require(previous!="uploading","An upload was already started. Look for it on the platform, then record what is there.")
             require(not previous, "Receipt already exists. Reconcile manually.")
             require(a.account_id==slot["package"]["accounts"][platform],"Active account mismatch")
+            window(profile,platform,dt.datetime.fromisoformat(slot["at"]),now)
             if op=="upload":
-                require(slot["approval"].get("upload")=="studio",
+                by=slot["approval"].get("upload")
+                require(by in ("studio","auto"),
                         "The owner has not approved a studio upload for this cut. Ask, then approve again with --upload studio.")
+                if by=="auto":
+                    g=grant(ch,now)
+                    require(g and g["number"]==slot["approval"]["grant"],"The full-auto approval has ended. Ask the owner about this cut.")
                 slot["posts"][platform]=dict(state="uploading",evidence="started",checked=stamp)
                 slot.setdefault("history",[]).append(dict(time=stamp,operation=op,episode=name,detail=platform))
                 save(calendar,slots)
             return dict(state="upload started" if op=="upload" else "local checks passed",at=slot["at"],account=a.account_id,
-                        master=str(job/"master.mp4"),next="Check native drafts, schedules and posts before uploading")
-        if op=="record":
+                        master=str(job/"master.mp4"),upload_copy=upload_copy(job,slot["package"]["files"]["master.mp4"]),
+                        next="Check native drafts, schedules and posts before uploading")
+        if op=="confirm":
+            require(previous=="uploading","Run upload first, then confirm what the page shows before pressing Schedule")
+            checked(ch,job,slot)
+            meta=read(job/"release.json")["destinations"][platform]
+            require(a.account_id==slot["package"]["accounts"][platform],"The page shows a different account. Stop.")
+            caption=Path(a.caption_file).expanduser().read_text(encoding="utf8")
+            require(same_words(caption)==same_words(meta["caption"]),"The caption on the page is not the approved one. Fix it before scheduling.")
+            shown=dt.datetime.fromisoformat(a.time)
+            if shown.tzinfo is None:
+                shown=shown.replace(tzinfo=ZoneInfo(profile["timezone"]))
+            require(shown==dt.datetime.fromisoformat(slot["at"]),f"The page shows {shown.isoformat()}, the approved time is {slot['at']}")
+            require(a.copyright!="pending","Wait for the platform's copyright check to finish")
+            require(a.copyright!="claim","The platform found a copyright problem. Do not schedule. Tell the owner.")
+            result=dict(account=a.account_id,time=slot["at"],copyright=a.copyright,checked=stamp)
+            slot["posts"][platform]["confirmed"]=result
+            result=dict(platform=platform,**result,next="Schedule it, then find it in the platform's list and record it")
+        elif op=="record":
             require(a.evidence.strip(),"Provide receipt or removal evidence")
             if a.state=="removed":
                 require(slot["state"]=="withdrawn" and previous in ("uploading","scheduled","live"),"Withdraw before recording removal")
@@ -570,20 +797,14 @@ def run(root, a):
                 if a.state=="live":
                     require(a.evidence.startswith("https://"),"Provide the verified public URL")
             result=dict(state=a.state,evidence=a.evidence,checked=stamp)
+            if a.state in ("scheduled","live") and (previous=="uploading" or "confirmed" in slot["posts"].get(platform,{})):
+                result["confirmed"]=slot["posts"][platform].get("confirmed",False)
             if a.state=="not-found":
                 del slot["posts"][platform]  # verified absent, so one new attempt is safe
             else:
                 slot["posts"][platform]=result
         elif op=="metric":
-            require(previous=="live","Only measure a confirmed live post")
-            require(a.views>=0 and a.hours>0 and math.isfinite(a.hours),"Invalid age or views")
-            require(a.viewed is None or (math.isfinite(a.viewed) and a.viewed>=0),"Invalid percentage")
-            result=dict(platform=platform,age_hours=a.hours,views=a.views,average_viewed_pct=a.viewed,
-                        recorded=stamp,episode=name)
-            for key,count in (("subs",a.subs),("saves",a.saves),("shares",a.shares)):
-                require(key=="subs" or count is None or count>=0,f"Invalid {key} count")
-                result["net_subscribers" if key=="subs" else key]=count
-                result[key+"_per_1000"]=round(1000*count/a.views,3) if a.views and count is not None else None
+            result=measurement(slot,platform,a.hours,a.views,a.viewed,a.subs,a.saves,a.shares)
             slot.setdefault("metrics",[]).append(result)
     slot.setdefault("history",[]).append(dict(time=stamp,operation=op,episode=name,detail=result))
     save(calendar,slots)
@@ -636,14 +857,32 @@ def main():
     ad.add_argument("--apply",action="store_true")
     ad.add_argument("--evidence",default="",help="Where the owner agreed")
     sub("track","channel","episode").add_argument("--format")
-    sub("pilot","channel").add_argument("--idea",help="Start a new ten-video pilot. Omit to read progress and metrics.")
+    pil=sub("pilot","channel")
+    pil.add_argument("--idea",help="Start a new pilot. Omit to read progress and metrics.")
+    pil.add_argument("--count",type=int,default=10,help="Videos in a new pilot, 1 to 10")
+    au=commands.add_parser("auto",help="Full-auto mode for one channel, only while the owner's approval runs")
+    au.add_argument("channel")
+    au.add_argument("action",choices=["grant","status","check","stop"])
+    au.add_argument("--until",help="Last day covered, YYYY-MM-DD")
+    au.add_argument("--max-posts",type=int)
+    au.add_argument("--min-score",type=float,help="Lowest score, out of 10, that may go out")
+    au.add_argument("--platform",action="append",default=[],help="A platform the owner named. Repeat for more.")
+    au.add_argument("--question",default="")
+    au.add_argument("--evidence",default="",help="Where the owner answered")
+    au.add_argument("--need-gb",type=float,default=20)
+    sub("metrics","channel","csv")
     sub("plan","channel","start").add_argument("--days",type=int,default=30)
     sub("stage","channel","day","episode")
     sub("approve","channel","day","fingerprint","evidence").add_argument(
-        "--upload",choices=["owner","studio"],default="owner",help="Who the owner said may upload this exact cut")
+        "--upload",choices=["owner","studio","auto"],default="owner",
+        help="Who the owner said may upload this exact cut. auto needs a running full-auto approval.")
     sub("withdraw","channel","day")
     sub("preflight","channel","day","platform","account_id")
     sub("upload","channel","day","platform","account_id")
+    con=sub("confirm","channel","day","platform","account_id")
+    con.add_argument("--time",required=True,help="Date and time read back from the page, ISO format")
+    con.add_argument("--caption-file",required=True,help="Text file with the caption read back from the page")
+    con.add_argument("--copyright",required=True,choices=["clear","none-shown","pending","claim"])
     rec=sub("record","channel","day","platform")
     rec.add_argument("state",choices=["scheduled","live","removed","not-found"])
     rec.add_argument("evidence")
@@ -673,8 +912,7 @@ def main():
             p.error("Not a Faceless Studio workspace. Choose a new, empty private folder and run init, "
                     "or run adopt to preview a workspace made by the earlier studio tool.")
         (root/MARK).write_text("faceless-studio-claude workspace\n")
-    with (root/".studio.lock").open("a") as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
+    with locked(root):
         print(json.dumps(run(root,a),indent=2,ensure_ascii=False))
 
 

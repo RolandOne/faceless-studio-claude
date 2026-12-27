@@ -56,6 +56,8 @@ python3 "$T/verify.py" qa judge "$EP" caption-timing fix --evidence "frame-07 at
 
 Repair the earliest stage at fault, keep the previous cut, render a new master, then run `qa init` again. A new master resets every item: old evidence does not carry over. Re-check at least every item the fix could have touched and say which checks you repeated.
 
+To raise a good cut further, or before an automatic post, run the [scoring loop](references/scoring.md): two fresh reviewers, the lower score counts, fix the weakest part, stop when a round adds little.
+
 ## 6. Report
 
 ```sh

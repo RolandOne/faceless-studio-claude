@@ -104,14 +104,59 @@ def cut(a):
     record = dict(output=out.name, sha256=digest(out.resolve()), source=str(src), source_sha256=digest(src.resolve()),
                   source_in=round(start, 3), source_out=round(end, 3), layout=a.layout, rights=a.rights,
                   evidence=a.evidence, speaker=a.speaker, context=a.context, edges=edges)
-    book = out.parent / "clips.json"
-    entries = read(book) if book.exists() else []
-    entries.append(record)
-    if book.exists():
-        book.unlink()
-    save(book, entries)
+    note(out, record)
     record["next"] = "Watch both edges with the surrounding context. Check the cut keeps the speaker's meaning."
     return record
+
+
+def pose(a):
+    """The chosen real frame, the matching 3D frame and the two laid over each other."""
+    real, made = local(a.source), local(a.render)
+    out = Path(a.output)
+    require(out.suffix.lower() == ".png" and not out.exists(), "Choose a new PNG path")
+    r = info(real)
+    require(r["video"] and 0 <= a.at < r["seconds"], "That time is outside the real clip")
+    w, h = r["width"], r["height"]
+    fit = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1,format=rgb24"
+    graph = f"[0:v]{fit},split[r1][r2];[1:v]{fit},split[m1][m2];[r2][m2]blend=all_expr='A*0.5+B*0.5'[mid];[r1][mid][m1]hstack=inputs=3[o]"
+    subprocess.run(FF + ["-v", "error", "-n", "-ss", f"{a.at:.3f}", "-i", str(real), "-i", str(made), "-filter_complex", graph,
+                         "-map", "[o]", "-frames:v", "1", str(out)], check=True)
+    return dict(output=str(out), order="real frame, both overlaid, 3D frame", at=a.at,
+                next="Open it. Joints, camera height, lens and horizon should line up in the middle picture.")
+
+
+def handoff(a):
+    """Play the real clip to the exact frame, hold it, then dissolve into the 3D shot that starts in the same pose."""
+    real, made = local(a.source), local(a.render)
+    out = Path(a.output)
+    require(out.suffix.lower() == ".mp4" and not out.exists(), "Choose a new MP4 path")
+    require(a.rights in RIGHTS and a.evidence.strip(), "Record the right to use the real clip and its evidence first")
+    r, m = info(real), info(made)
+    require(r["video"] and m["video"], "Both files need a picture")
+    require(0 <= a.start < a.at < r["seconds"], "The freeze time must be inside the real clip")
+    require(a.hold >= 0 and 0 < a.blend <= 2 and a.blend < m["seconds"], "Use a hold of 0 or more and a blend shorter than the 3D shot")
+    require(a.width % 2 == a.height % 2 == 0 and a.fps > 0, "Give an even size and a frame rate")
+    fit = f"scale={a.width}:{a.height}:force_original_aspect_ratio=increase,crop={a.width}:{a.height},setsar=1"
+    play = round((a.at - a.start) * a.fps) + 1          # frames up to and including the chosen one
+    still = round((a.hold + a.blend) * a.fps)           # it stays on screen through the hold and the dissolve
+    first = play + still
+    offset = (first - round(a.blend * a.fps)) / a.fps
+    graph = (f"[0:v:0]fps={a.fps},{fit},trim=end_frame={play},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop={still},"
+             f"settb=1/{a.fps},format=yuv420p[a];[1:v:0]fps={a.fps},{fit},setpts=PTS-STARTPTS,settb=1/{a.fps},format=yuv420p[b];"
+             f"[a][b]xfade=transition=fade:duration={a.blend}:offset={offset:.6f}[v]")
+    subprocess.run(FF + ["-v", "error", "-n", "-ss", f"{a.start:.3f}", "-i", str(real), "-i", str(made), "-filter_complex", graph,
+                         "-map", "[v]", "-an", "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)], check=True)
+    record = dict(output=out.name, sha256=digest(out.resolve()), source=str(real), source_sha256=digest(real.resolve()),
+                  source_in=a.start, source_out=a.at, render=str(made), render_sha256=digest(made.resolve()), freeze_at=round((play - 1) / a.fps, 3),
+                  dissolve=[round(offset, 3), round(offset + a.blend, 3)], rights=a.rights, evidence=a.evidence)
+    note(out, record)
+    return dict(record, next="Step through the freeze and the dissolve frame by frame. The clip has no sound; add it in the mix.")
+
+
+def note(out, record):
+    book = out.parent / "clips.json"
+    entries = read(book) if book.exists() else []
+    save(book, entries + [record])
 
 
 def main():
@@ -140,9 +185,27 @@ def main():
     p.add_argument("--height", type=int)
     p.add_argument("--centre", type=float, default=0.5)
     p.add_argument("--fps", type=int)
+    p = sub.add_parser("pose", help="Compare a real frame with a 3D frame")
+    p.add_argument("source")
+    p.add_argument("render", help="3D still or shot that starts in the matching pose")
+    p.add_argument("output")
+    p.add_argument("--at", type=float, required=True)
+    p = sub.add_parser("handoff", help="Freeze a real clip and dissolve into a 3D shot")
+    p.add_argument("source")
+    p.add_argument("render")
+    p.add_argument("output")
+    p.add_argument("--in", dest="start", type=float, default=0.0)
+    p.add_argument("--at", type=float, required=True, help="The exact moment, in seconds of the real clip")
+    p.add_argument("--hold", type=float, default=0.3)
+    p.add_argument("--blend", type=float, default=0.5)
+    p.add_argument("--width", type=int, required=True)
+    p.add_argument("--height", type=int, required=True)
+    p.add_argument("--fps", type=int, required=True)
+    p.add_argument("--rights", required=True, help=", ".join(RIGHTS))
+    p.add_argument("--evidence", required=True)
     a = parser.parse_args()
-    if a.command == "cut":
-        out = cut(a)
+    if a.command in ("cut", "pose", "handoff"):
+        out = dict(cut=cut, pose=pose, handoff=handoff)[a.command](a)
     else:
         src = local(a.source)
         out = (info(src) if a.command == "probe" else scenes(src, a.threshold) if a.command == "scenes"
