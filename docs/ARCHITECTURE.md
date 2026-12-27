@@ -18,7 +18,7 @@ faceless-studio-claude/
     studio-produce/references/methods/   one card per production method
   agents/                  four subagents
   hooks/                   hooks.json and guard.py
-  tests/                   75 tests
+  tests/                   107 tests
   docs/                    this file, examples, troubleshooting, comparison
   install.py               per-project installer
   .claude/CLAUDE.md        rules for working on this repository (kept out of the plugin root, which does not load it)
@@ -110,6 +110,18 @@ The Codex version bound a release to file hashes. This version extends that to e
 ### Astra advises on timing
 
 Claude cannot hear. `astra.py` runs GPT-6.3 Astra through the owner's own Codex sign-in on a temporary copy of a take or cut. It needs a recorded `astra` decision because the file is uploaded to OpenAI, and it removes OpenAI keys from the environment so a review cannot create API charges. Whether sound was read is taken from Codex's event log as well as the model's answer. Suggested times are put on the nearest measured word, because the model's times are approximate. The tool writes a report and nothing else; Claude makes the edits. Any failure leaves the sound unchecked.
+
+### Full-auto as a bounded grant
+
+The owner asked for a mode that runs a channel for some days without a yes per upload. It is a separate record, `auto.json`, not a wider delegation: one channel, an end time, a post limit, a snapshot of account IDs and a minimum score. `approve --upload auto` stands in for the owner's look only when the exact cut has a full quality pass, clean rights and two independent scores at or above the minimum. `upload` checks the grant again. An upload whose page was never confirmed blocks the next one. The evidence text is trusted, as with every other decision.
+
+### Voices that can miss a line
+
+`voice.py` reaches one fixed address, over a small WebSocket client in `wire.py` that `chrome.py` shares. It sends script text and never media. The cost is booked against the owner's limit before the first byte is sent. The current voices are conversation models asked to read, so the comparison with the script is a separate step that works for any engine and needs independent transcripts. The model's own transcript is not accepted as proof.
+
+### One render at a time
+
+`batch.py` uses an operating-system file lock that the render itself holds open. A crash therefore releases it, and there is no stale lock to clean up.
 
 ### Pluggable production methods
 

@@ -33,7 +33,26 @@ Record engine, voice name, rate and settings for each take in `voice/auditions.m
 
 ## 3. Record the full take
 
-Render the whole script with the chosen settings, using the respellings from `pronunciation.md`. Normalise to the channel's voice level. Check the duration against the format and look at `audio.py picture` for clipping, dropouts and a cut tail. Fix a bad line by re-rendering that sentence and splicing at silence, then re-measure.
+For the bundled online voices, use `voice.py`. It records two takes in one voice and sends only the script and your reading notes:
+
+```sh
+python3 "$T/voice.py" record EPISODE_DIR --voice NAME --estimate USD --notes voice/notes.txt
+```
+
+It needs the owner's `voice-engine` decision for the channel, the approved script, a spending limit and a key in the shell. Before the first use, tell the owner the provider, the price and that the script text leaves the machine. In a batch, a second episode also needs `voice-sample`: the owner heard one finished sample.
+
+With any other engine, render the whole script with the chosen settings, using the respellings from `pronunciation.md`. Normalise to the channel's voice level. Check the duration against the format and look at `audio.py picture` for clipping, dropouts and a cut tail.
+
+### Compare every take with the script
+
+Engines drop short lines and change words, most often at the end of a script. Transcribe each take, with two different recognisers or models if you have them, then:
+
+```sh
+python3 "$T/voice.py" check EPISODE_DIR voice/take-1.wav --heard HEARD_A.json --heard HEARD_B.json
+python3 "$T/voice.py" compare EPISODE_DIR voice/take-1.wav voice/take-2.wav
+```
+
+`redo` means every transcript heard the line wrong. `listen` means they disagree, so someone must listen before paying for another take. Record only the bad line with `--line N` and put it in with `voice.py patch`. Then transcribe and check the patched take again. A clean check covers the words, not the tone.
 
 ## 4. Word timing
 

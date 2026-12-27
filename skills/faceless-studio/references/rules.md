@@ -6,6 +6,7 @@ These rules bind every studio skill and subagent. They are enforced in the tools
 
 - Upload or schedule only an exact cut the owner approved for studio upload, to the approved account, at the approved time. `studio.py upload` must pass first. The tools have no network code: use the owner's signed-in browser or a connector they provide.
 - One yes covers only the items it named. Silence, a delegation, a mode name or an earlier batch is not a yes to upload.
+- The one exception is [full-auto mode](full-auto.md): a recorded approval for one channel with an end date, a post limit, named accounts and a minimum score. It is off until the owner turns it on for that channel, and `studio.py` checks every limit before each upload. It never covers changing or deleting posts, comments, messages, new spending or passwords.
 - Never comment, message, reply, run ads or change monetisation, and never delete or edit a post without a yes for that post.
 - Never create a channel, handle, email or social account. Prepare the settings and guide the owner while they do it. The owner enters every password, passkey and verification code.
 - A local `approved` slot is not a platform action. Something is scheduled or live only after the owner gives a receipt or you see it in the platform's library.
@@ -28,6 +29,8 @@ These rules bind every studio skill and subagent. They are enforced in the tools
 
 - Do not pick a niche, audience, language, look, voice, format, method, schedule or platform on the owner's behalf. Offer evidence and options, then wait.
 - Original work only. Study references for what works, then make something that is recognisably the channel's own. Do not copy names, thumbnails, scripts, characters or distinctive layouts.
+- Open on the action or the failure itself, not on a logo, a greeting or background.
+- Collect real photos of a named place, product, vehicle or machine before modelling or drawing it. Record where they came from.
 - Never imitate or clone a real person's voice or likeness without their recorded permission. Label synthetic narration where a platform requires it.
 
 ## Facts and rights
@@ -44,4 +47,4 @@ These rules bind every studio skill and subagent. They are enforced in the tools
 
 ## Secrets
 
-- Never write, print or store credentials. Account identifiers kept in a profile are public IDs only.
+- Never write, print or store credentials. `voice.py` reads a key from the shell that runs it and saves it nowhere. Never ask the owner to paste a key into the chat. Account identifiers kept in a profile are public IDs only.

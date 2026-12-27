@@ -45,4 +45,6 @@ When the owner wants a specific cut released:
 6. `S record CHANNEL DAY PLATFORM scheduled|live EVIDENCE` only for a state you were shown or saw in the platform's library.
 7. `S withdraw CHANNEL DAY` blocks a cut locally at once. It does not touch the platform. Cancel or remove a post there only with the owner's yes for that post, check that it is gone, then record `removed`. A replacement is a new episode version with a new approval.
 
+For still posts made from an episode, see [image posts](references/image-posts.md). To let the studio run one channel until an end date, see [full-auto mode](../faceless-studio/references/full-auto.md).
+
 Report planned, approved, confirmed scheduled, live and unresolved items separately.

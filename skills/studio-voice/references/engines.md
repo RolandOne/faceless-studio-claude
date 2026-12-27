@@ -9,7 +9,22 @@ Check availability with `doctor.py`. Never install an engine or download a model
 | Piper | Local | Free, open source | Estimated, or from a recogniser | Fast on Apple Silicon. Voice licences vary per model; read the model card. |
 | Kokoro | Local | Free, open weights | Estimated, or from a recogniser | Natural for English. Model download is several hundred MB. |
 | Edge TTS | Online, Microsoft | Free | Word boundaries from the service | Script text leaves the machine. No account. Unofficial client; availability can change. |
-| Paid neural voices | Online | Per character or subscription | Often provided | Needs a spending approval and a check of commercial terms. |
+| OpenAI Realtime voices, through `voice.py` | Online | Per minute of speech; a key and a spending limit | From a recogniser | Script text leaves the machine. Alloy, Ash, Coral, Cedar, Marin and five more. May change or drop words, so check every take. |
+| Other paid neural voices | Online | Per character or subscription | Often provided | Needs a spending approval and a check of commercial terms. |
+
+## OpenAI voices after 6 January 2027
+
+Read on the [deprecations page](https://developers.openai.com/api/docs/deprecations) on 2026-12-26. Check it again before relying on these dates.
+
+- `gpt-4o-mini-tts`, `tts-1` and `tts-1-hd` stop on **6 January 2027**. Scripts that call `/v1/audio/speech` with them stop working.
+- The named replacement is `gpt-realtime-2.1-mini`, which works only through the Realtime API. `voice.py record` uses it. It offers voices with the same names, but the sound can differ, so audition before continuing a series.
+- It is a conversation model that has been told to read. It can answer a question in the script or skip a line. That is why the check above is not optional.
+- `whisper-1` and `gpt-4o-transcribe` stop on **26 February 2027**. `voice.py hear` uses local recognisers only and is not affected. The newer online transcriber is not confirmed to give word times.
+- Audio out was listed at 20 USD per million tokens on 2026-12-21. As a rough guess that is 2 to 3 US cents per spoken minute. Look at the current price and the usage each take reports.
+
+If a series depends on an old voice, record what it still needs before the date, with the owner's yes for the cost, and keep the takes.
+
+Online voices may need an AI label on the platform. Check its current rule.
 
 ## Recognisers for measured timing
 

@@ -48,7 +48,21 @@ With the project install, commands are `/faceless-studio`, `/studio-script` and 
 
 > /studio-asset-sourcing Find public-domain images for shots 3 to 7 and record the rights for each.
 
+> Make me one video about why bridges hum. Decide the routine things yourself and show me the finished file.
+
+> /studio-voice Record two takes of `sea-salt-v1`, compare them with the script and redo only the lines that went wrong.
+
+> /studio-3d Open on my own clip of the pump failing, freeze where the seal goes, and turn into a cutaway.
+
+> /studio-design Here is a video file whose pace I like. Measure it and write a style report, then propose something of our own.
+
+> /studio-trends Run an arena with 12 channel ideas, one short test clip each, and compare the top three with real rivals.
+
+> Make episodes 2 to 10 of `tide-lab` as a batch, one render at a time.
+
 ## Checking
+
+> /studio-quality Score this cut with two fresh reviewers and keep fixing the weakest part until it reaches 9 or stops improving.
 
 > /studio-quality Review `sea-salt-v1`. Use the independent reviewer, look at the actual frames, and tell me exactly what is still unchecked.
 
@@ -67,6 +81,16 @@ With the project install, commands are `/faceless-studio`, `/studio-script` and 
 > /studio-review Here are this week's numbers for `tide-lab`. Compare at matched ages and propose one experiment.
 
 > /studio-review How much disk space are my episodes using? Preview what cleanup would remove; do not delete anything yet.
+
+> /studio-release Turn `sea-salt-v1` into two image posts for me to review.
+
+## Full-auto mode
+
+> Run `tide-lab` by yourself until 20 January: at most ten posts, nothing under 8 out of 10, no spending.
+
+> How is the full-auto run going? What went out, what stayed empty and what needs me?
+
+> Stop full-auto for `tide-lab`.
 
 ## Delegating decisions
 

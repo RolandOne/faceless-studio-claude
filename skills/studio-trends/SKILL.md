@@ -20,4 +20,6 @@ Read the channel's `strategy/strategy.md`, `backlog.json` and the latest `resear
 S --root "$DATA" idea CHANNEL "Title" --pillar PILLAR --note "trend: why now, ship by DATE" --source URL
 ```
 
+To choose between many possible channels or series, make short test clips and rank them in a [topic arena](references/arena.md).
+
 Report the three strongest ideas and what you would drop from the calendar to make room. Changing the calendar is the owner's decision. A recurring check is set up only when the owner asks for one, with an end date; installing this skill starts nothing in the background.

@@ -12,6 +12,7 @@ One card per method. The owner chooses; nothing here is a default. Combine metho
 | [Motion graphics](motion-graphics.md) | `studio-motion-graphics` | Free | Low, apart from fonts and icons |
 | [2D animation](2d-animation.md) | `studio-motion-graphics` | Free | Low when characters are original |
 | [Blender 3D](3d-blender.md) | `studio-3d` | Free | Low for original models; check licences of imported models |
+| [Real clip into 3D](real-to-3d.md) | `studio-3d` | Free | High: the clip and any person in it |
 | [Three.js](threejs.md) | `studio-3d` | Free | Low |
 | [Remotion](remotion.md) | `studio-motion-graphics` | Free for individuals and small teams | Low for original components |
 | [Data visualisation](data-viz.md) | `studio-motion-graphics` | Free | Medium |
