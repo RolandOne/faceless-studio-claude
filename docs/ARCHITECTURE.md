@@ -18,7 +18,7 @@ faceless-studio-claude/
     studio-produce/references/methods/   one card per production method
   agents/                  four subagents
   hooks/                   hooks.json and guard.py
-  tests/                   108 tests
+  tests/                   109 tests
   docs/                    this file, examples, troubleshooting, comparison
   install.py               per-project installer
   .claude/CLAUDE.md        rules for working on this repository (kept out of the plugin root, which does not load it)
@@ -101,7 +101,7 @@ The Codex version bound a release to file hashes. This version extends that to e
 
 - A channel is a folder. Commands take a channel slug and resolve every path inside it; relative paths with `..`, absolute paths and symlinks are refused.
 - A workspace is marked with `.studio-root`. `init` claims only a new, empty folder. Any other folder is refused, so an existing production folder cannot be taken over by accident. `adopt` is the one way in for channels made with the earlier studio tool: it accepts only a folder of studio channels, previews first, needs recorded evidence and writes only the marker.
-- Nothing in the skills carries a default niche, look or voice. Templates hold placeholders.
+- Nothing in the skills carries a default niche or look. The one default voice is OpenAI's `alloy`, which the owner asked for. A channel's own voice always wins. Templates hold placeholders.
 
 ### Honest quality review
 

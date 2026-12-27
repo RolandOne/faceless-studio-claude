@@ -1,15 +1,17 @@
 # Voice engines
 
+OpenAI is the default for drafts and finals. Use any other synthetic engine in this table only when the owner asks for it.
+
 Check availability with `doctor.py`. Never install an engine or download a model without the owner's approval. Terms and prices change; confirm them on the provider's page before relying on this table, and note the date.
 
 | Engine | Runs | Cost | Word timing | Notes |
 | --- | --- | --- | --- | --- |
+| **OpenAI Realtime voices, through `voice.py`: the default** | Online | Per minute of speech; a key and a spending limit | From a recogniser | Script text leaves the machine. Starts from Alloy. Also Ash, Coral, Cedar, Marin and five more. May change or drop words, so check every take. |
 | Owner's recording | Local | Free | From a recogniser, or estimated | Best authenticity. Needs a quiet room. |
-| macOS `say` | Local, built in | Free | Estimated, or from a recogniser | Always available on a Mac. Good for drafts and animatics. Check Apple's terms for the chosen voice before commercial use. |
+| macOS `say` | Local, built in | Free | Estimated, or from a recogniser | Always available on a Mac. Only on request, drafts included. Check Apple's terms for the chosen voice before commercial use. |
 | Piper | Local | Free, open source | Estimated, or from a recogniser | Fast on Apple Silicon. Voice licences vary per model; read the model card. |
 | Kokoro | Local | Free, open weights | Estimated, or from a recogniser | Natural for English. Model download is several hundred MB. |
-| Edge TTS | Online, Microsoft | Free | Word boundaries from the service | Script text leaves the machine. No account. Unofficial client; availability can change. |
-| OpenAI Realtime voices, through `voice.py` | Online | Per minute of speech; a key and a spending limit | From a recogniser | Script text leaves the machine. Alloy, Ash, Coral, Cedar, Marin and five more. May change or drop words, so check every take. |
+| Edge TTS | Online, Microsoft | Free | Word boundaries from the service | Only on request, never as a stand-in. Script text leaves the machine. No account. Unofficial client; availability can change. |
 | Other paid neural voices | Online | Per character or subscription | Often provided | Needs a spending approval and a check of commercial terms. |
 
 ## OpenAI voices after 6 January 2027
@@ -38,7 +40,7 @@ Online voices may need an AI label on the platform. Check its current rule.
 
 ## Getting Edge TTS boundaries
 
-If the owner has approved it and a project-local environment already provides it:
+If the owner asked for a Microsoft voice and a project-local environment already provides it:
 
 ```sh
 edge-tts --voice VOICE --file script.txt --write-media voice/take.mp3 --write-subtitles voice/take.vtt

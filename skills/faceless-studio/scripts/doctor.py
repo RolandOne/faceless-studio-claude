@@ -47,9 +47,11 @@ def main():
         "node": dict(found=which("node"), needed_for="Remotion, if the owner picks it", fallback="render_html.py needs no Node"),
         "whisper": dict(found=which("whisper-cli", "whisper-cpp", "mlx_whisper", "whisper"), needed_for="measured word times and transcript checks",
                         fallback="voice-engine word boundaries, or words.py estimate marked as estimated"),
-        "edge-tts": dict(found=edge, needed_for="free neural narration with word boundaries (sends text to a Microsoft service)", fallback="say, or the owner's own recording"),
-        "say": dict(found=which("say"), needed_for="offline macOS narration drafts", fallback="the owner's own recording"),
-        "piper": dict(found=which("piper"), needed_for="offline neural narration", fallback="say or edge-tts"),
+        "openai-voice": dict(found=bool(os.environ.get("OPENAI_API_KEY")), needed_for="narration, the default for drafts and finals: voice.py record (paid)",
+                             fallback="none. Ask the owner to set OPENAI_API_KEY in the shell. Never swap in another voice"),
+        "edge-tts": dict(found=edge, needed_for="only if the owner asks for a Microsoft voice by name (sends text to a Microsoft service)", fallback="openai-voice"),
+        "say": dict(found=which("say"), needed_for="only if the owner asks for a macOS voice", fallback="openai-voice"),
+        "piper": dict(found=which("piper"), needed_for="only if the owner asks for an offline voice", fallback="openai-voice"),
         "astra": dict(found=all(astra_tools().values()), needed_for="watching and listening to cuts through the owner's own OpenAI sign-in",
                       fallback="ask the owner to listen; sound stays unchecked until then"),
         "pillow": dict(found=bool(importlib.util.find_spec("PIL")), needed_for="optional image work in Python", fallback="ffmpeg and Chrome cover the bundled tools"),
@@ -60,7 +62,7 @@ def main():
                                cpu_count=os.cpu_count(), free_gb=round(free / 1e9, 1)),
                   tools=tools,
                   missing=[k for k, v in tools.items() if not v["found"]],
-                  cost="Everything listed is free and local, except edge-tts which is free but sends script text to an online service.",
+                  cost="Everything listed is free and local, except openai-voice, which is paid and sends the script text, and edge-tts, which is free but sends it to Microsoft.",
                   rule="Do not install anything or use a paid service without the owner's recorded approval.")
     if free < 10e9:
         report["warning"] = "Under 10 GB free. Pipe frames into the encoder and clean scratch folders before a long render."

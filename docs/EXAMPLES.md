@@ -32,7 +32,7 @@ With the project install, commands are `/faceless-studio`, `/studio-script` and 
 
 > /studio-script Write the script and fact sheet for that question. Have the fact-checker verify every number.
 
-> /studio-voice Audition three free local voices on the hardest two sentences and tell me which files to play.
+> /studio-voice Audition three OpenAI voices on the hardest two sentences and tell me which files to play.
 
 > /studio-motion-graphics Build the scenes as SVG and render a still of the opening, the hardest transition and the payoff before the full render.
 

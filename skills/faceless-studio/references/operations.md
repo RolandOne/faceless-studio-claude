@@ -60,11 +60,11 @@ python3 "$T/captions.py" burn video.mp4 words.json out.mp4 --ends ends.json --st
 ## Narration takes
 
 ```sh
-python3 "$T/voice.py" record EPISODE_DIR --voice NAME --estimate USD [--takes 2] [--notes voice/notes.txt]   # paid
+python3 "$T/voice.py" record EPISODE_DIR --estimate USD [--voice NAME] [--takes 2] [--notes voice/notes.txt]   # paid
 python3 "$T/voice.py" hear EPISODE_DIR voice/take-1.wav --tool whisper-cli --model /path/to/model
 python3 "$T/voice.py" check EPISODE_DIR voice/take-1.wav --heard HEARD_A.json [--heard HEARD_B.json]
 python3 "$T/voice.py" compare EPISODE_DIR voice/take-1.wav voice/take-2.wav
-python3 "$T/voice.py" record EPISODE_DIR --voice NAME --estimate USD --line 7 --takes 1 --name line7
+python3 "$T/voice.py" record EPISODE_DIR --estimate USD --line 7 --takes 1 --name line7
 python3 "$T/voice.py" patch EPISODE_DIR voice/take-1.wav voice/line7-1.wav voice/final.wav --line 7 --heard HEARD_A.json
 ```
 

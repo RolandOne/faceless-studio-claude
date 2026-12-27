@@ -99,14 +99,14 @@ class Voice(Case):
         self.decide("script", "approve", "--episode", "sea-v1", "--file", "script.txt")
         self.decide("spend", "approve", "--limit", limit)
 
-    def record(self, *extra, job=None, **service):
+    def record(self, *extra, job=None, pick="cedar", **service):
         def connect(model, key, timeout):
             ours, theirs = socket.socketpair()
             fake = FakeService(theirs, **service)
             fake.start()
             self.services.append(fake)
             return wire.Link(ours, "example.invalid", f"/{model}", {"Authorization": f"Bearer {key}"}, name="Fake")
-        args = ["voice.py", "record", str(job or self.job), "--voice", "cedar", "--estimate", "0.1", *map(str, extra)]
+        args = ["voice.py", "record", str(job or self.job), *(["--voice", pick] if pick else []), "--estimate", "0.1", *map(str, extra)]
         with patch.object(voice, "connect", connect), patch("sys.argv", args), patch("builtins.print") as out:
             voice.main()
         return json.loads(out.call_args[0][0])
@@ -172,6 +172,27 @@ class Voice(Case):
             self.record(job=second)
         self.decide("voice-sample", "approve", "--file", "episodes/sea-v1/voice/take-1.wav")
         self.record(job=second)
+
+    def test_openai_alloy_is_the_default_and_the_channel_voice_wins(self):
+        self.allow()
+        profile = self.data / "alpha/profile.json"
+
+        def own(value):
+            profile.write_text(json.dumps(dict(json.loads(profile.read_text()), voice=value)))
+
+        def used():
+            return self.services[-1].got[0]["session"]["audio"]["output"]["voice"]
+        self.assertEqual(self.record("--name", "a", pick=None)["voice"], "alloy")
+        self.assertEqual(used(), "alloy")
+        own(dict(engine="openai-realtime", voice="coral"))
+        self.record("--name", "b", pick=None)
+        self.assertEqual(used(), "coral")
+        self.record("--name", "c")
+        self.assertEqual(used(), "cedar")
+        own("en-PH-JamesNeural")
+        with self.assertRaisesRegex(ValueError, "not one OpenAI voice"):
+            self.record("--name", "d", pick=None)
+        self.assertEqual((len(self.services), len(self.costs())), (6, 3))
 
     def test_long_scripts_split_between_sentences(self):
         text = " ".join(f"Sentence number {i} is here." for i in range(200))

@@ -13,11 +13,11 @@ The owner decides the niche, look, voice, method, every cost and every release. 
 | Guard hook | 1 | `hooks/` |
 | Python tools | 20, standard library plus ffmpeg | `skills/faceless-studio/scripts/` |
 | Production method cards | 14 | `skills/studio-produce/references/methods/` |
-| Tests | 108 | `tests/` |
+| Tests | 109 | `tests/` |
 
 ## Requirements
 
-Claude Code, and nothing else to set up for planning. The suite is Claude Code native: skills, subagents and one hook, with tools written in standard-library Python. There is no `pip`, `npm` or `brew` step, no account, and no API key unless you choose the paid online voices.
+Claude Code, and nothing else to set up for planning. The suite is Claude Code native: skills, subagents and one hook, with tools written in standard-library Python. There is no `pip`, `npm` or `brew` step, no account, and no API key until you record narration. The default voice is OpenAI's Alloy, which is paid and needs your own key.
 
 - Stages 1 to 3 (discovery, niche research, strategy) need only Claude Code and the `python3` that ships with macOS developer tools or any Linux.
 - Making video needs `ffmpeg` and `ffprobe` on the PATH. This is the one outside program the studio cannot work around. If it is missing, the studio says so and asks before anything is installed.

@@ -27,7 +27,7 @@ These rules bind every studio skill and subagent. They are enforced in the tools
 
 ## Creative ownership
 
-- Do not pick a niche, audience, language, look, voice, format, method, schedule or platform on the owner's behalf. Offer evidence and options, then wait.
+- Do not pick a niche, audience, language, look, voice, format, method, schedule or platform on the owner's behalf. Offer evidence and options, then wait. One default is set: narration starts from OpenAI's `alloy`, drafts included. Never fall back to a Microsoft Edge or other voice unless the owner asks for it.
 - Original work only. Study references for what works, then make something that is recognisably the channel's own. Do not copy names, thumbnails, scripts, characters or distinctive layouts.
 - Open on the action or the failure itself, not on a logo, a greeting or background.
 - Collect real photos of a named place, product, vehicle or machine before modelling or drawing it. Record where they came from.

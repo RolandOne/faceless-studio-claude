@@ -35,6 +35,7 @@ from words import align, convert, norm
 HOST = "api.openai.com"
 MODEL = "gpt-realtime-2.1-mini"
 VOICES = ("alloy", "ash", "ballad", "cedar", "coral", "echo", "marin", "sage", "shimmer", "verse")
+DEFAULT = "alloy"  # used when neither the command nor the channel profile names a voice
 RATE = 24000
 PIECE = 1200  # characters sent at once; longer passages are likelier to lose a line
 READ = ("You are the narrator of a video. Read the passage in each message aloud exactly as written, every sentence, in "
@@ -122,8 +123,23 @@ def write_wav(path, pcm):
         w.writeframes(pcm)
 
 
+def chosen(ch, asked):
+    """The voice asked for, else the channel's own, else the default. Never swaps out a voice from another engine."""
+    if asked:
+        return asked
+    own = read(ch / "profile.json").get("voice")
+    if isinstance(own, dict):
+        own = own.get("voice") or own.get("name") or json.dumps(own)
+    if not own:
+        return DEFAULT
+    named = {v for v in VOICES if re.search(rf"\b{v}\b", str(own).lower())}
+    require(len(named) == 1, f"The channel's voice is {str(own)[:80]!r}, which is not one OpenAI voice. Ask the owner, then give --voice.")
+    return named.pop()
+
+
 def record(a):
     ch, job = episode(a.episode)
+    a.voice = chosen(ch, a.voice)
     script = inside(job, a.script)
     text = script.read_text(encoding="utf8")
     lines = sentences(text)
@@ -165,7 +181,7 @@ def record(a):
                     seconds=round(len(pcm) / 2 / RATE, 2), usage=usage, consent=consent["evidence"])
         save(out.with_suffix(".take.json"), info)
         made.append({k: info[k] for k in ("file", "seconds", "usage")})
-    return dict(takes=made, booked=dict(amount=a.estimate, currency=a.currency),
+    return dict(takes=made, voice=a.voice, booked=dict(amount=a.estimate, currency=a.currency),
                 next="Transcribe each take, then run check. The voice can drop or change words, so never skip this.")
 
 
@@ -358,7 +374,7 @@ def main():
             p.add_argument(key)
         return p
     p = command("record")
-    p.add_argument("--voice", required=True, choices=VOICES)
+    p.add_argument("--voice", choices=VOICES, help=f"Default: the channel's voice in profile.json, else {DEFAULT}")
     p.add_argument("--script", default="script.txt")
     p.add_argument("--takes", type=int, default=2)
     p.add_argument("--line", type=int, help="Record only this script line, counted from 1")

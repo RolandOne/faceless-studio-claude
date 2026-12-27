@@ -1,6 +1,6 @@
 ---
 name: studio-voice
-description: Audition and record narration for a faceless video with local or owner-authorised voices, compare takes fairly, record the owner's choice and produce measured word-level timing for editing and captions.
+description: Audition and record narration for a faceless video with OpenAI voices by default or another engine the owner asks for, compare takes fairly, record the owner's choice and produce measured word-level timing for editing and captions.
 when_to_use: Use for voice auditions, choosing a narrator voice, generating narration, fixing pronunciation, re-voicing a line, or making words.json word timings from a recording.
 argument-hint: "[channel-slug] [episode]"
 ---
@@ -13,19 +13,22 @@ Needs an approved `script` for the episode. Shared rules and commands: [rules](.
 
 - Never clone or imitate a real person's voice without their recorded permission. The owner's own voice needs the owner's yes.
 - Use the channel's approved voice if `profile.json` has one. Do not borrow another channel's voice.
+- **OpenAI is the default voice engine**, for drafts, stand-ins and finals. With no channel voice set, start from `alloy`. The owner can name another at any time.
+- Never use a Microsoft Edge voice (any `...Neural` name, `edge-tts`), macOS `say`, Piper or Kokoro unless the owner asks for that engine. "Free", "only a draft" and "no key" are not reasons.
+- If OpenAI cannot run because a yes, a limit or the key is missing, say which one and ask once. Leave the draft silent until then. Do not fill in with another voice.
 - A silent video is valid. Record the timed visual plan as the `voice` decision instead.
 
 ## 1. See what is available
 
-`python3 "$T/doctor.py"` lists voice engines. Options and trade-offs: [voice engines](references/engines.md). Free and local first: macOS `say`, Piper or Kokoro if installed, the owner's recording. Edge TTS is free but sends the script text to an online service; say so and ask once per channel. Paid voices need a spending approval.
+`python3 "$T/doctor.py"` shows whether the OpenAI key is set. The voice is paid and sends the script text to OpenAI, so it needs the channel's `voice-engine` decision and a spending limit. Ask for both together, once. The owner's own recording is always welcome. Other engines, for when the owner asks: [voice engines](references/engines.md).
 
 ## 2. Audition
 
-Pick the hardest 10–15 seconds of the script: names, numbers and the payoff line. Render the same passage with two to four candidate voices or settings. Bring them to the same loudness so volume does not bias the choice:
+Pick the hardest 10–15 seconds of the script: names, numbers and the payoff line. If the passage is script line 3, render it in `alloy` and one to three other OpenAI voices. Bring them to the same loudness so volume does not bias the choice:
 
 ```sh
-say -v "Voice Name" -o voice/a-raw.aiff "passage"          # example local engine
-python3 "$T/audio.py" normalize voice/a-raw.aiff voice/audition-a.wav --lufs -16
+python3 "$T/voice.py" record EPISODE_DIR --voice alloy --line 3 --takes 1 --name try-alloy --estimate USD
+python3 "$T/audio.py" normalize voice/try-alloy-1.wav voice/audition-a.wav --lufs -16
 python3 "$T/audio.py" measure voice/audition-a.wav
 ```
 
@@ -33,15 +36,15 @@ Record engine, voice name, rate and settings for each take in `voice/auditions.m
 
 ## 3. Record the full take
 
-For the bundled online voices, use `voice.py`. It records two takes in one voice and sends only the script and your reading notes:
+Use `voice.py`. It records two takes in one voice and sends only the script and your reading notes. Without `--voice` it uses the channel's voice, else `alloy`:
 
 ```sh
-python3 "$T/voice.py" record EPISODE_DIR --voice NAME --estimate USD --notes voice/notes.txt
+python3 "$T/voice.py" record EPISODE_DIR --estimate USD --notes voice/notes.txt
 ```
 
 It needs the owner's `voice-engine` decision for the channel, the approved script, a spending limit and a key in the shell. Before the first use, tell the owner the provider, the price and that the script text leaves the machine. In a batch, a second episode also needs `voice-sample`: the owner heard one finished sample.
 
-With any other engine, render the whole script with the chosen settings, using the respellings from `pronunciation.md`. Normalise to the channel's voice level. Check the duration against the format and look at `audio.py picture` for clipping, dropouts and a cut tail.
+If the owner asked for another engine, render the whole script with the chosen settings, using the respellings from `pronunciation.md`. Normalise to the channel's voice level. Check the duration against the format and look at `audio.py picture` for clipping, dropouts and a cut tail.
 
 ### Compare every take with the script
 

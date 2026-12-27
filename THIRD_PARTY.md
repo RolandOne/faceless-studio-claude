@@ -12,8 +12,8 @@ The Python tools use only the Python standard library. At run time they call pro
 | Google Chrome or Chromium | Drawing HTML, SVG and Canvas frames | Chrome terms; Chromium BSD-style | No |
 | Blender | Optional 3D rendering | GPL-2.0-or-later | No |
 | Codex with its video tool | Optional review of picture and sound by GPT-6.3 Astra, through the owner's own account. Uploads the reviewed file to OpenAI | OpenAI terms | No |
-| OpenAI Realtime voices | Optional paid narration through `voice.py`, with the owner's own key. Sends the script text | OpenAI terms | No |
-| macOS `say` | Optional draft narration | Apple software licence; check voice terms before commercial use | No |
+| OpenAI Realtime voices | Default narration through `voice.py`, paid, with the owner's own key. Sends the script text | OpenAI terms | No |
+| macOS `say` | Narration only if the owner asks for it | Apple software licence; check voice terms before commercial use | No |
 
 Optional tools an owner may choose to add, each needing their approval: Edge TTS client, Piper, Kokoro, whisper.cpp, mlx-whisper, Remotion (free for individuals and small teams; a company licence applies above a size threshold, check current terms), three.js (MIT, vendored per episode with its licence file).
 

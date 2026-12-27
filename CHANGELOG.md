@@ -19,6 +19,7 @@
 - How to reach the skill from cloud sessions, in the README.
 
 ### Changed
+- OpenAI is the default voice engine for drafts, stand-ins and finals, starting from Alloy. The studio no longer offers `say`, Piper, Kokoro or Microsoft Edge voices first, and never falls back to them.
 - One rule: a running full-auto approval is now the only exception to a yes for each upload.
 - Scripts open on the action or the failure. Named places and products are modelled from real photos.
 - `record` notes whether a studio upload was confirmed on the page first.
