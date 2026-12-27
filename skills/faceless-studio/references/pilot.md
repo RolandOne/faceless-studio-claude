@@ -1,15 +1,20 @@
 # Pilot Mode
 
-"Auto Mode" means the same thing. The owner gives one idea. The studio makes and checks ten videos, prepares one launch package and, once the videos are out, compares the results. A mode name grants no permission to spend, publish or open an account. A request for one sample video or for advice ends there.
+"Auto Mode" means the same thing. The owner gives one idea. The studio makes and checks the videos, prepares one launch package and, once they are out, compares the results. A mode name grants no permission to spend, publish or open an account. A request for advice ends there. Running a channel without a yes for each upload is a different thing: [full-auto mode](full-auto.md).
+
+**One video or ten?** One, if the owner gives a topic or asks for "a video". Ten, if they want to test an idea or launch a channel. If it is unclear, make one first: it is also episode one of a ten-video pilot.
+
+For one video: state the plan and its limits in one message, take one yes for the routine choices, make the video with every check, and come back once with the finished file, what is unchecked and the question whether to release it. Skip the test design and the comparison below.
 
 ## Start or resume
 
 ```sh
-S pilot CHANNEL --idea "The owner's idea"   # new channel with ep01-v1 to ep10-v1
-S pilot CHANNEL                             # progress, receipts and results so far
+S pilot CHANNEL --idea "The owner's idea" --count 1    # one video
+S pilot CHANNEL --idea "The owner's idea"              # new channel with ep01-v1 to ep10-v1
+S pilot CHANNEL                                        # progress, receipts and results so far
 ```
 
-Look for a matching channel first and resume it. `pilot.json` is the ordered list of the ten episodes. When a cut is replaced, keep the old version and point its entry at the new folder. The report counts master files on disk and recorded posts. A file on disk is not a review or an approval.
+Look for a matching channel first and resume it. `pilot.json` is the ordered list of its episodes. When a cut is replaced, keep the old version and point its entry at the new folder. The report counts master files on disk and recorded posts. A file on disk is not a review or an approval.
 
 ## What the owner hands over
 
@@ -29,7 +34,7 @@ Do this for each kind they agreed to, usually `niche`, `strategy`, `direction`, 
 
 ## Make them privately
 
-Make episode one completely, through `studio-produce` and `studio-quality`, before starting the others. Fix its weakest beat and measure the real effort. Then make the other nine. Every episode keeps every check: facts, rights, [spoken script review](../../studio-script/references/narration.md), sound, captions and export. Compare all ten scripts together for openings, instructions and endings that could be swapped between episodes.
+Make episode one completely, through `studio-produce` and `studio-quality`, before starting the others. Fix its weakest beat and measure the real effort. Then make the other nine as a [batch](batch.md). Every episode keeps every check: facts, rights, [spoken script review](../../studio-script/references/narration.md), sound, captions and export. Compare all ten scripts together for openings, instructions and endings that could be swapped between episodes.
 
 Prepare one review page with the ten playable masters, their quality reports, titles, covers, descriptions, disclosures and proposed dates, plus the proposed name, handles, avatar, banner and bio. Check every public file for the owner's personal details.
 

@@ -1,6 +1,6 @@
 ---
 name: faceless-studio
-description: Start, plan and run faceless video channels from a blank profile. Interviews the owner, researches niches, sets strategy, explores creative directions, builds the brand, produces a pilot MP4, plans the launch and manages many isolated channels. Pilot Mode (Auto Mode) turns one idea into ten checked videos. Routes each job to the specialists.
+description: Start, plan and run faceless video channels from a blank profile. Interviews the owner, researches niches, sets strategy, explores creative directions, builds the brand, produces a pilot MP4, plans the launch and manages many isolated channels. Pilot Mode (Auto Mode) turns one idea into one or ten checked videos. Full-auto mode runs one channel until an end date the owner sets. Routes each job to the specialists.
 when_to_use: Use when the owner wants to start a faceless YouTube or Shorts channel, find a niche, continue a channel, check what is waiting on them, or asks for /faceless-studio. Use the specialist studio skills directly for a single job such as a script, a voice audition or a quality review.
 argument-hint: "[channel-slug] [what to do]"
 ---
@@ -13,7 +13,7 @@ Request: $ARGUMENTS
 
 ## Rules that always apply
 
-1. **Private until told otherwise.** Upload or schedule only the exact cuts, account and times the owner approved for studio upload, through `studio-release`. Never comment, message or create an account. Stage 8 is a guide the owner follows by hand.
+1. **Private until told otherwise.** Upload or schedule only the exact cuts, account and times the owner approved for studio upload, through `studio-release`. The only exception is a running full-auto approval for that channel. Never comment, message or create an account. Stage 8 is a guide the owner follows by hand.
 2. **No cost without a recorded approval.** Free local tools first. Before any paid step, state the provider, price and what leaves the machine, ask, then record the limit with `decide ... spend approve --limit`.
 3. **One channel at a time.** Every file, decision and metric belongs to one channel folder. Never carry a niche, style, voice or method from another channel unless the owner asks for that exact reuse.
 4. **Never assume a creative choice.** Unknown profile fields stay `null` until the owner answers.
@@ -30,12 +30,16 @@ Full text: [rules](references/rules.md). Read it once per session.
 - The workspace is the owner's private folder outside every repository. Use `$FACELESS_STUDIO_HOME` if set. Otherwise ask where to keep it and suggest a new folder such as `~/FacelessStudio`. The tools refuse any folder that already contains other work.
 - `S adopt` previews a workspace made by the earlier studio tool, and `--apply` marks it after the owner agrees.
 - First run in a session: `python3 "${CLAUDE_SKILL_DIR}/scripts/doctor.py"` to learn which renderers, voices and caption methods this machine has. Offer only methods that are available, or name the missing tool and its fallback.
-- Never ask the owner to install anything as a condition of starting. Stages 1 to 3 need no outside program. Only if `ffmpeg` is missing when a stage needs video, say so, give the one install command for their system and wait for their answer. Chrome, Blender, recognisers and other engines are optional: use the fallback and say which one you used.
+- Stages 1 to 3 need no outside program. If `ffmpeg` is missing when a stage needs video, give the one install command and wait for an answer. Everything else is optional: use the fallback and say which one you used.
 - `S --root "$DATA" status` shows every channel, its open decisions, episode stages, calendar and free disk space.
 
-## Pilot Mode
+## Modes
 
-For "make ten and see how they do", or Auto Mode, follow the [pilot workflow](references/pilot.md). It delegates routine creative choices the owner agrees to, never spending, accounts or uploads. Every check still applies.
+Every check applies in each mode.
+
+- **Pilot Mode**, or Auto Mode: "make me a video about X" (one) or "make ten and see" (ten). Follow the [pilot workflow](references/pilot.md). It delegates routine creative choices, never spending, accounts or uploads.
+- **Batch:** several episodes at once, with one render at a time: [batches](references/batch.md).
+- **Full-auto:** the owner hands over one channel, uploads included, until an end date. Off by default. Ask for its limits first: [full-auto mode](references/full-auto.md).
 
 ## Where to resume
 

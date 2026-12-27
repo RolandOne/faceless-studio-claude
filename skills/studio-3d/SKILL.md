@@ -23,17 +23,19 @@ If a Blender MCP connection to the owner's open Blender exists in this session, 
 ## Workflow
 
 1. **Shot list.** Write `shots3d.json` in the episode: per shot the frame span from `timeline.json`, subject, camera move, reveal (cutaway, x-ray, explode, flow arrows) and labels. Scene code reads this file; nothing is hard-coded per shot.
-2. **Build the subject** in a script, from primitives and modifiers or from a model the owner may use. Imported models are assets: record the licence. Use real dimensions and units.
+2. **Build the subject** in a script, from primitives and modifiers or from a model the owner may use. Imported models are assets: record the licence. Use real dimensions and units. For a named place, product or machine, collect real photos from several sides first and compare the model with them.
 3. **Draft first.** Render at half size and every third frame. Assemble the draft with `compose.py` and check framing, motion and clipping before spending on quality.
 4. **Stills at the risky frames**: the first frame, mid-transition, the densest moment, the last frame. Open them and look.
 5. **Final render** to a frame sequence in `scratch/frames/`, shot by shot. Re-render only shots whose inputs changed; keep a hash of each shot's inputs beside its frames.
 6. **Encode and overlay.** Encode frames to video, delete the frame files once the encode verifies, then add labels and captions as a 2D pass with `render_html.py` or `captions.py`. Text changes then need no 3D re-render.
 
+To open on real footage that turns into 3D, follow [from a real clip into 3D](references/real-to-3d.md).
+
 Blender commands, scene script skeleton and render settings for Apple Silicon: [Blender recipe](references/blender.md). Three.js page notes: [Three.js recipe](references/threejs.md).
 
 ## Disk and machine care
 
-- One heavy render at a time. Put a `BUSY` file in the episode and remove it when done.
+- One heavy render at a time. `batch.py render` waits for a turn, checks the disk and handles the `BUSY` file ([batches](../faceless-studio/references/batch.md)).
 - A 60-second 1080×1920 PNG sequence can exceed 5 GB. Check `S storage` first, encode shot by shot and clean `scratch/frames/` after verification.
 - Never stop a render you did not start.
 

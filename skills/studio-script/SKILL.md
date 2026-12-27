@@ -21,7 +21,7 @@ Prefer primary sources. Keep the source's hedging words. Then ask the `studio-fa
 ## 2. Write for the ear
 
 - One question, one through-line. Each sentence follows from the last with "but" or "so", not "and also".
-- **Opening.** The first sentence states a concrete tension the viewer can picture, in under three seconds of speech. No greeting, no "in this video". Write three different openings and keep the one a stranger would stop for.
+- **Opening.** Start on the action or the failure already happening, say one short line over it, and hold back the reason. The first sentence states a concrete tension the viewer can picture, in under three seconds of speech. No greeting, no "in this video". Write three different openings and keep the one a stranger would stop for.
 - Short sentences a person can say in one breath. Plain words. Numbers rounded the way people say them, with the exact figure kept in `facts.md`.
 - Let the viewer predict before the answer. Land the payoff, then stop. End on the answer or a line that loops to the opening, not on a request.
 - Shorts: usually 110–150 words for 45–60 seconds. Long-form: outline chapters first, each with its own small question and payoff, and get the outline approved before drafting.

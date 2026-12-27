@@ -24,6 +24,8 @@ Read `profile.json`, `strategy/strategy.md` and the chosen direction in `design/
 - **Words.** Positioning line, channel description in two lengths, and three tone rules with a do and a don't.
 - **Thumbnail or cover system.** Layout rules and one worked example.
 
+Once the logo is approved, a short [logo reveal](references/logo-reveal.md) with an original sound is optional.
+
 ## Device checks
 
 ```sh

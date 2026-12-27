@@ -2,7 +2,7 @@
 
 A Claude Code skill suite for starting and running faceless video channels. It takes an owner from a blank profile through niche research, strategy, creative direction, branding and a reviewed pilot MP4, then plans the launch and manages the channel. It handles many channels and keeps each one separate.
 
-The owner decides the niche, look, voice, method, every cost and every release. The studio researches, builds, verifies and stops at each milestone for an answer. It uploads only an exact cut you approved for that, and never creates accounts.
+The owner decides the niche, look, voice, method, every cost and every release. The studio researches, builds, verifies and stops at each milestone for an answer. It uploads only an exact cut you approved, or cuts that pass your limits while a full-auto approval you gave is running. It never creates accounts.
 
 ## What is inside
 
@@ -11,13 +11,13 @@ The owner decides the niche, look, voice, method, every cost and every release. 
 | Skills | 19 (6 core, 13 specialist) | `skills/` |
 | Subagents | 4 | `agents/` |
 | Guard hook | 1 | `hooks/` |
-| Python tools | 14, standard library plus ffmpeg | `skills/faceless-studio/scripts/` |
-| Production method cards | 13 | `skills/studio-produce/references/methods/` |
-| Tests | 75 | `tests/` |
+| Python tools | 20, standard library plus ffmpeg | `skills/faceless-studio/scripts/` |
+| Production method cards | 14 | `skills/studio-produce/references/methods/` |
+| Tests | 108 | `tests/` |
 
 ## Requirements
 
-Claude Code, and nothing else to set up for planning. The suite is Claude Code native: skills, subagents and one hook, with tools written in standard-library Python. There is no `pip`, `npm` or `brew` step, no API key and no account.
+Claude Code, and nothing else to set up for planning. The suite is Claude Code native: skills, subagents and one hook, with tools written in standard-library Python. There is no `pip`, `npm` or `brew` step, no account, and no API key until you record narration. The default voice is OpenAI's Alloy, which is paid and needs your own key.
 
 - Stages 1 to 3 (discovery, niche research, strategy) need only Claude Code and the `python3` that ships with macOS developer tools or any Linux.
 - Making video needs `ffmpeg` and `ffprobe` on the PATH. This is the one outside program the studio cannot work around. If it is missing, the studio says so and asks before anything is installed.
@@ -63,11 +63,31 @@ The studio checks the machine, asks where to keep your channel data (it suggests
 
 More prompts for every stage: [docs/EXAMPLES.md](docs/EXAMPLES.md).
 
+### Cloud sessions
+
+A session in the cloud cannot see skills that exist only on your computer, and it does not add a marketplace listed in a repository's settings. Use one of these:
+
+- **For one repository:** run `python3 install.py /path/to/that/repo --copy` and commit the new `.claude/skills` and `.claude/agents` folders. Repeat after an update.
+- **For every cloud session in an environment:** add these lines to the environment's setup script. They fetch the current version each time the script runs.
+
+```sh
+git clone --depth 1 https://github.com/RolandOne/faceless-studio-claude "$HOME/faceless-studio-claude"
+python3 "$HOME/faceless-studio-claude/install.py" "$HOME"
+```
+
+Channel data does not travel with the skill. Keep the workspace somewhere that session can reach.
+
 ## Pilot Mode
 
 > /faceless-studio Use Auto Mode. My idea is a series about how everyday machines fail. Make ten Shorts and bring me the launch plan.
 
-[Pilot Mode](skills/faceless-studio/references/pilot.md) turns one idea into ten checked videos and one launch package. You approve what goes out. The studio then compares results at 24 hours and seven days and recommends continue, revise or stop.
+Ask for one video and you get one. [Pilot Mode](skills/faceless-studio/references/pilot.md) turns an idea into one or ten checked videos and one launch package. You approve what goes out. The studio then compares results at 24 hours and seven days and recommends continue, revise or stop.
+
+## Full-auto mode
+
+> /faceless-studio Run `tide-lab` by yourself until 20 January. At most ten posts on the account in its profile, nothing under 8 out of 10, no spending.
+
+Off until you turn it on for one channel. The studio picks topics, makes and checks the videos and schedules them. It leaves a slot empty rather than post a weak video, stops for passwords, spending and anything about existing posts, and ends by itself on the last day with a summary. Terms: [full-auto mode](skills/faceless-studio/references/full-auto.md).
 
 ## Channels made with the earlier studio
 
@@ -103,27 +123,33 @@ How they fit together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Tools
 
-All tools print JSON and refuse to overwrite a file. All run offline except `astra.py`. Full command list: [operations guide](skills/faceless-studio/references/operations.md).
+All tools print JSON and refuse to overwrite a file. All run offline except `astra.py`, which sends the reviewed file, and `voice.py record`, which sends the script text. Each needs its own recorded yes. Full command list: [operations guide](skills/faceless-studio/references/operations.md).
 
 | Tool | Does |
 | --- | --- |
 | `studio.py` | Channels, episodes and versions, decisions and gates, rights, costs, backlog, calendar, release ledger, analytics, cleanup |
 | `words.py` | Word-level timing from recognisers, voice engines or an estimate; phrase grouping; script pace |
 | `narration.py` | Finds repeated openings, endings and clipped runs across scripts |
+| `voice.py` | Records two takes, compares them with the script and replaces a single bad line |
 | `astra.py` | Asks Astra to watch and listen, then lines its notes up with the measured words |
 | `edit.py` | Frame-accurate scene plan, story cues, SRT, render-versus-plan check |
 | `compose.py` | Assembles stills, clips and slow moves with a mixed track |
 | `render_html.py` | Renders HTML, SVG, Canvas or Three.js pages frame by frame with a local Chrome |
 | `captions.py` | SRT, VTT, ASS and burned-in captions with fallbacks |
-| `audio.py` | Loudness measurement, two-pass normalisation, ducked mix, synthesised bed |
-| `clip.py` | Cuts and reframes authorised local recordings, with provenance |
+| `audio.py` | Loudness measurement, two-pass normalisation, ducked mix, synthesised bed and logo sound |
+| `clip.py` | Cuts and reframes authorised local recordings, with provenance; joins a real clip to a matching 3D shot |
+| `reference.py` | Measures a reference video you supply: cuts, movement, loudness, frames to study |
 | `verify.py` | Export checks, seam scan, contact sheets, quality ledger |
+| `score.py` | Two fresh reviewers per cut, lower score counts, next fix, stop rule |
+| `arena.py` | Ranks short test clips of many ideas and compares them with rivals |
+| `batch.py` | One render at a time, disk check, hand-over at a usage limit |
+| `publish.py` | Smaller upload copy under a size limit, tied to the master |
 | `brand.py` | Banner, avatar and thumbnail previews at device sizes |
 | `doctor.py` | Reports available tools and fallbacks |
 
 ## Safety
 
-- No upload without your yes for the exact cut, account and time. The ledger allows one attempt, so a timeout cannot become a double post.
+- No upload without your yes for the exact cut, account and time, unless you gave a full-auto approval for that channel. The tools check its dates, accounts, post limit and minimum score before each upload. The ledger allows one attempt, so a timeout cannot become a double post.
 - No account creation, comments, messages or ads. The tools contain no platform code; uploads go through your signed-in browser or a connector you provide.
 - No paid step without a recorded spending limit.
 - Approvals are bound to the exact files shown. A changed file voids the approval.

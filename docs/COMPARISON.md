@@ -9,8 +9,8 @@ Source: `RolandOne/faceless-studio` at commit `658801b`. Version 1.1.0 also brin
 | Skills | 6 | 19 |
 | Subagents | 0 | 4 |
 | Hooks | 0 | 1 |
-| Python tools | 4 (`studio.py`, `compose.py`, `edit.py`, `narration.py`) | 14 |
-| Tests | 20 | 75 |
+| Python tools | 4 (`studio.py`, `compose.py`, `edit.py`, `narration.py`) | 20 |
+| Tests | 20 | 108 |
 | Packaging | Links into `.agents/skills` | Plugin and marketplace, plus per-project installer |
 | Invocation | `$faceless-studio` | `/faceless-studio` (project) or `/faceless-studio:faceless-studio` (plugin) |
 | Workflow | Research → design → produce → release → review | Nine stages from a blank profile, each with a recorded decision |

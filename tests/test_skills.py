@@ -110,7 +110,7 @@ class Skills(unittest.TestCase):
     def test_no_leftovers_from_other_hosts(self):
         banned = re.compile(r"\bCodex\b|ChatGPT|\$faceless-studio|\$studio-|openai\.yaml|\.agents/skills", re.I)
         # The Astra step runs through Codex, so only the files that explain or run it may name it.
-        astra = {"astra.py", "astra-timing.md"}
+        astra = {"astra.py", "astra-timing.md", "batch.md"}  # batch.md also covers handing a job over at a usage limit
         for path in list((REPO / "skills").rglob("*")) + list((REPO / "agents").glob("*.md")):
             if path.is_file() and path.name not in astra and path.suffix in (".md", ".py", ".json", ".html"):
                 self.assertIsNone(banned.search(path.read_text(encoding="utf8")), path)

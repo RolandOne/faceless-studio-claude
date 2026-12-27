@@ -215,6 +215,9 @@ class Media(Case):
         self.assertTrue(report["tools"]["ffmpeg"]["found"])
         self.assertTrue(all("fallback" in v for v in report["tools"].values()))
         self.assertIn("owner's recorded approval", report["rule"])
+        for engine in ("edge-tts", "say", "piper"):  # nothing may fall back to these
+            self.assertIn("only if the owner asks", report["tools"][engine]["needed_for"])
+        self.assertFalse([k for k, v in report["tools"].items() if v["fallback"].startswith(("say", "edge-tts", "piper"))])
 
 
 @unittest.skipUnless(FFMPEG and chrome(), "needs ffmpeg and a local Chrome")
