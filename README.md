@@ -68,11 +68,11 @@ More prompts for every stage: [docs/EXAMPLES.md](docs/EXAMPLES.md).
 A session in the cloud cannot see skills that exist only on your computer, and it does not add a marketplace listed in a repository's settings. Use one of these:
 
 - **For one repository:** run `python3 install.py /path/to/that/repo --copy` and commit the new `.claude/skills` and `.claude/agents` folders. Repeat after an update.
-- **For every cloud session in an environment:** add these lines to the environment's setup script. They fetch the current version each time the script runs.
+- **For every cloud session in an environment:** add these lines to the environment's setup script. They install the plugin for that whole environment, so the command is `/faceless-studio:faceless-studio`.
 
 ```sh
-git clone --depth 1 https://github.com/RolandOne/faceless-studio-claude "$HOME/faceless-studio-claude"
-python3 "$HOME/faceless-studio-claude/install.py" "$HOME"
+claude plugin marketplace add RolandOne/faceless-studio-claude
+claude plugin install faceless-studio@faceless-studio-claude --scope user
 ```
 
 Channel data does not travel with the skill. Keep the workspace somewhere that session can reach.
