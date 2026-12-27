@@ -13,7 +13,7 @@ The owner decides the niche, look, voice, method, every cost and every release. 
 | Guard hook | 1 | `hooks/` |
 | Python tools | 14, standard library plus ffmpeg | `skills/faceless-studio/scripts/` |
 | Production method cards | 13 | `skills/studio-produce/references/methods/` |
-| Tests | 75 | `tests/` |
+| Tests | 76 | `tests/` |
 
 ## Requirements
 
